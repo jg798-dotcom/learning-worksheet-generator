@@ -1,0 +1,1964 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light"/>
+<link rel="icon" href="data:,"/>
+<title>學習單自動生成器 — 生教組長工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ===== 設計系統（溫暖校園風）=====
+   單一主色：深墨綠（校園樹蔭／黑板）；單一強調色：暖陶土（磚牆／夕陽）；
+   一組暖中性灰階。字級 12/14/16/20/28；間距 8/16/24/32；圓角 12（按鈕膠囊 999）；
+   選取狀態統一：主色邊框＋淺底；陰影只用柔和陰影，不用硬陰影。 */
+:root{
+--primary:#2E5748; --primary-deep:#224237; --primary-soft:#E8EFEA;
+--accent:#C96F3B; --accent-dark:#9A5226; --accent-soft:#FBF2E6;
+--bg:#FAF7F1; --card:#FFFFFF; --soft:#F4EFE5;
+--ink:#2C2823; --muted:#6F675C; --faint:#9A9184; --line:#E3DCD0;
+--radius:12px;
+--shadow:0 1px 2px rgba(44,40,35,.05),0 8px 24px rgba(44,40,35,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input,textarea{font-family:inherit}
+button{min-height:44px;cursor:pointer;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:rgba(46,87,72,.18)}
+button:active{transform:translateY(1px)}
+.theme-card.active,.sub-card.active,.diff-card.active{border-width:2.5px;box-shadow:0 0 0 2px var(--primary-soft)}
+.sel-mark{color:var(--primary)!important;font-weight:900}
+.diff-desc{display:block;font-size:14px;color:var(--muted);margin-top:8px;line-height:1.6}
+.inline-hint{font-size:14px;font-weight:700;color:var(--accent-dark);background:var(--accent-soft);border:1px solid #EAD9C2;border-radius:var(--radius);padding:8px 16px;margin:8px 0 0}
+.tray-need{font-size:12px;font-weight:700;color:#F3D9C8;white-space:nowrap}
+@media(max-width:480px){.tray-need{display:none}}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.hidden{display:none!important}
+
+/* ===== 精簡頂欄：單行標題＋步驟條，說明收進「使用說明」 ===== */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(250,247,241,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-inner{max-width:1240px;margin:0 auto;padding:8px 16px;min-height:64px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.logo{width:40px;height:40px;border-radius:var(--radius);background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo svg{width:24px;height:24px}
+.brand h1{font-size:20px;line-height:1.25;margin:0;font-weight:900;letter-spacing:.01em;white-space:nowrap}
+.brand p{margin:0;font-size:12px;color:var(--muted);line-height:1.4;white-space:nowrap}
+.stepper{display:flex;gap:8px;align-items:center;margin-left:auto}
+.step-btn{display:flex;align-items:center;gap:8px;background:transparent;border:1.5px solid transparent;color:var(--muted);border-radius:999px;padding:8px 16px 8px 8px;font-size:14px;font-weight:700;min-height:44px}
+.step-btn .num{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--muted);font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.step-btn:hover{border-color:var(--line);color:var(--ink)}
+.step-btn.active{background:var(--primary);color:#fff}
+.step-btn.active .num{background:#fff;color:var(--primary)}
+.step-btn.done{color:var(--primary)}
+.step-btn.done .num{background:var(--primary-soft);color:var(--primary)}
+.help-btn{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;min-height:44px}
+.help-btn:hover{border-color:var(--primary);color:var(--primary)}
+.lbl-short{display:none}
+.help-panel{border-top:1px solid var(--line);background:var(--card)}
+.help-inner{max-width:1240px;margin:0 auto;padding:24px 16px}
+.help-inner h2{font-size:16px;margin:0 0 8px}
+.help-inner>p{margin:0 0 16px;font-size:14px;color:var(--muted);max-width:860px}
+.help-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.help-step{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.help-step .num{width:28px;height:28px;border-radius:50%;background:var(--primary-soft);color:var(--primary);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.help-step strong{font-size:14px;display:block;margin-bottom:8px}
+.help-step p{margin:0;font-size:14px;color:var(--muted)}
+.help-note{margin:16px 0 0;font-size:12px;color:var(--muted)}
+@media(max-width:860px){
+.top-inner{flex-wrap:nowrap;gap:8px;padding:8px 16px;min-height:60px}
+.brand p{display:none}
+.brand h1{font-size:16px}
+.logo{width:32px;height:32px}
+.stepper{margin-left:auto;gap:8px}
+.step-btn{padding:8px 12px}
+.help-steps{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+.top-inner{padding:8px 12px;min-height:56px}
+.logo{display:none}
+.brand h1{font-size:14px}
+.lbl-full{display:none}
+.lbl-short{display:inline}
+.step-btn{padding:8px 6px;gap:8px}
+.step-btn .num{width:24px;height:24px;font-size:12px}
+.step-btn:not(.active) .lbl-short{display:none}
+.help-btn{padding:8px}
+}
+@media(max-width:360px){
+.brand h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.logo{display:flex;width:32px;height:32px}
+}
+
+/* ===== 版面與標題 ===== */
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 32px}
+.page-head{margin:0 0 16px}
+.page-head h2{font-size:28px;margin:0 0 8px;line-height:1.3;font-weight:900}
+.page-head p{margin:0;color:var(--muted);font-size:14px;max-width:820px}
+@media(max-width:640px){.page-head h2{font-size:20px}.wrap{padding-top:16px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+@media(max-width:640px){.panel{padding:16px}}
+.label{font-size:14px;font-weight:900;color:var(--ink);margin:24px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.label:first-child{margin-top:0}
+.label i{width:24px;height:24px;border-radius:50%;background:var(--primary-soft);color:var(--primary);font-style:normal;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.label span{font-weight:400;color:var(--muted);font-size:12px}
+.setup-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+@media(max-width:940px){.setup-grid{grid-template-columns:1fr}}
+
+/* ===== 可選卡片：統一選取狀態（主色邊框＋淺底） ===== */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:640px){.theme-grid{grid-template-columns:1fr 1fr}}
+.theme-card{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);background:var(--card);border-radius:var(--radius);padding:16px;text-align:left;min-height:88px}
+.theme-card:hover{border-color:#B9C9BF}
+.theme-icon{width:40px;height:40px;border-radius:var(--radius);background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.theme-icon svg{width:24px;height:24px}
+.theme-card strong{font-size:16px;display:block;line-height:1.4}
+.theme-card .theme-desc{font-size:12px;color:var(--muted);line-height:1.5;display:block;margin-top:8px}
+.theme-card.active{border-color:var(--primary);background:var(--primary-soft)}
+.theme-card.active .theme-icon{background:var(--primary);color:#fff}
+.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:640px){.sub-grid{grid-template-columns:1fr}}
+.sub-card{border:1.5px solid var(--line);background:var(--card);border-radius:var(--radius);padding:16px;text-align:left;width:100%}
+.sub-card:hover{border-color:#B9C9BF}
+.sub-card strong{font-size:16px}
+.sub-card span{display:block;font-size:14px;color:var(--muted);line-height:1.5;margin-top:8px}
+.sub-card .focus{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sub-card .focus i{font-style:normal;font-size:12px;font-weight:700;background:var(--soft);border-radius:999px;padding:4px 8px;color:var(--muted)}
+.sub-card.active{border-color:var(--primary);background:var(--primary-soft)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;min-height:44px}
+.pill:hover{border-color:#B9C9BF}
+.pill.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+select,input[type="text"],input[type="search"]{width:100%;border:1.5px solid var(--line);border-radius:var(--radius);padding:8px 16px;font-size:16px;background:var(--card);min-height:48px;color:var(--ink)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.two-col{grid-template-columns:1fr}}
+.diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:640px){.diff-grid{grid-template-columns:1fr}}
+.diff-card{border:1.5px solid var(--line);background:var(--card);border-radius:var(--radius);padding:16px;text-align:left}
+.diff-card:hover{border-color:#B9C9BF}
+.diff-card strong{font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.diff-card .lv{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.diff-card p{font-size:14px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.diff-card.active{border-color:var(--primary);background:var(--primary-soft)}
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:640px){.type-grid{grid-template-columns:1fr}}
+.type-card{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);background:var(--card);border-radius:var(--radius);padding:16px;cursor:pointer;text-align:left;width:100%}
+.type-card:hover{border-color:#B9C9BF}
+.type-card input{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0;margin-top:2px}
+.type-card strong{font-size:16px;display:block}
+.type-card span{font-size:14px;color:var(--muted);line-height:1.5;display:block}
+.type-card.on{border-color:var(--primary);background:var(--primary-soft)}
+
+/* ===== 設定總覽（深主色面板）與主要按鈕 ===== */
+.summary{position:sticky;top:88px;background:var(--primary-deep);color:#fff;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+@media(max-width:940px){.summary{position:static}}
+.summary h3{margin:0 0 8px;font-size:16px}
+.summary .sum-sub{color:#B7CBC0;font-size:14px;margin:0 0 16px}
+.sum-row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid rgba(255,255,255,.16);font-size:14px}
+.sum-row span{color:#B7CBC0;flex-shrink:0}
+.sum-row b{text-align:right}
+.sum-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.sum-tags i{font-style:normal;font-size:12px;font-weight:700;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 8px}
+.cta{width:100%;background:var(--accent);color:#fff;border:none;border-radius:999px;padding:16px;font-weight:900;font-size:16px;margin-top:16px;min-height:52px}
+.cta:hover{background:var(--accent-dark)}
+.cta:disabled{background:#8A918B;color:#E7E4DC;cursor:not-allowed}
+.cta-dark{width:100%;background:var(--primary);color:#fff;border:none;border-radius:999px;padding:16px;font-weight:900;font-size:16px}
+.cta-ghost{background:var(--card);border:1.5px solid var(--primary);color:var(--primary);border-radius:999px;padding:8px 16px;font-weight:900;font-size:14px}
+.cta-ghost:hover{background:var(--primary-soft)}
+.hint{font-size:12px;color:#B7CBC0;text-align:center;margin-top:8px;line-height:1.6}
+.preset-row{margin-top:16px}
+
+/* ===== 目前設定列與篩選 ===== */
+.chip-summary{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.chip-summary .cs-label{font-weight:900;font-size:14px}
+.chip{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--soft);color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.chip svg{width:16px;height:16px}
+.chip.theme{background:var(--primary-soft);color:var(--primary)}
+.chip.diff{background:var(--accent-soft);color:var(--accent-dark)}
+.chip-summary button{margin-left:auto;background:none;border:none;font-weight:900;font-size:14px;color:var(--primary);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:8px}
+.filters{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+@media(max-width:640px){.filters{padding:16px}}
+.filters-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}
+@media(max-width:800px){.filters-grid{grid-template-columns:1fr}}
+.filters .label{margin-top:16px}
+.filters .label:first-child{margin-top:0}
+.result-bar{display:flex;justify-content:space-between;align-items:center;margin:24px 0 16px;flex-wrap:wrap;gap:8px}
+.result-bar strong{font-size:16px}
+.result-bar span{font-size:14px;color:var(--muted)}
+
+/* ===== 素材卡：最多 3 顆標籤（類型＋類別＋難度），其餘資訊寫成內文 ===== */
+.res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:1020px){.res-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.res-grid{grid-template-columns:1fr}}
+.rcard{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column}
+.rcard:hover{border-color:#B9C9BF;box-shadow:var(--shadow)}
+.rcard.selected{border-color:var(--primary);background:var(--primary-soft)}
+.rcard-top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tag{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--soft);color:var(--muted);display:inline-flex;align-items:center;gap:8px}
+.tag svg{width:16px;height:16px}
+.tag.kind-video{background:var(--primary);color:#fff}
+.tag.kind-article{background:var(--card);color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.tag.theme{background:var(--primary-soft);color:var(--primary)}
+.rcard h3{font-size:16px;line-height:1.5;margin:0 0 8px}
+.rcard .src{font-size:12px;color:var(--muted)}
+.rcard .src .reco{color:var(--accent-dark);font-weight:900}
+.rcard-meta{font-size:12px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+.rcard .desc{font-size:14px;color:var(--ink);margin:8px 0 16px;flex:1}
+.rcard .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:16px;flex-wrap:wrap}
+.rcard .dur{font-size:12px;font-weight:700;background:var(--soft);color:var(--muted);padding:4px 8px;border-radius:999px}
+.rcard button.open{font-weight:700;font-size:14px;padding:8px;min-height:44px;display:inline-flex;align-items:center;background:none;border:none;text-decoration:underline;text-underline-offset:3px;color:var(--primary)}
+.rcard button.pick{border:1.5px solid var(--primary);background:var(--card);color:var(--primary);font-weight:900;font-size:14px;padding:8px 16px;border-radius:999px;min-height:44px}
+.rcard button.pick:hover{background:var(--primary-soft)}
+.rcard.selected button.pick{background:var(--primary);color:#fff}
+.empty{background:var(--card);border:1.5px dashed #CFC6B4;border-radius:var(--radius);padding:32px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ===== 第二頁底部抽屜：平時只露約 56px 摘要列 ===== */
+#page2{padding-bottom:104px}
+body[data-page="2"] footer{padding-bottom:104px}
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--primary-deep);color:#fff;border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 -8px 24px rgba(34,66,55,.25);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.tray-panel{max-width:1240px;margin:0 auto;padding:0 16px;max-height:0;overflow:hidden;visibility:hidden;transition:max-height .3s ease,visibility .3s}
+.tray.open .tray-panel{max-height:46vh;overflow:auto;visibility:visible;padding-top:16px;padding-bottom:8px}
+.tray-panel p{margin:0 0 8px;color:#C9DAD1;font-size:14px;line-height:1.6}
+.tray-bar{max-width:1240px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:8px 16px;min-height:56px}
+.tray-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:none;color:#fff;text-align:left;padding:8px;min-height:44px}
+.tray-toggle .tt-main{min-width:0}
+.tray-toggle strong{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tray-toggle small{color:#B7CBC0;font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tray-toggle .chev{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:14px;transition:transform .25s ease}
+.tray.open .chev{transform:rotate(180deg)}
+.tray-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tray-chips button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:8px 16px;font-size:12px;font-weight:700;min-height:44px;max-width:100%;text-align:left}
+.tray .cta{width:auto;margin-top:0;padding:8px 24px;flex-shrink:0;font-size:16px;min-height:48px}
+@media(max-width:480px){.tray .cta{padding:8px 16px}.tray-toggle small,.tray-toggle .tt-detail{display:none}}
+
+/* ===== 第三頁工具列：主按鈕（列印／下載）＋「更多」選單 ===== */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar .spacer{flex:1}
+.toolbar-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto;justify-content:flex-end}
+.tool-btn{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;min-height:44px}
+.tool-btn:hover{border-color:#B9C9BF}
+.tool-btn.primary-tool{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:900}
+.tool-btn.primary-tool:hover{background:var(--primary-deep)}
+.more-wrap{position:relative}
+.more-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:50;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 16px 32px rgba(44,40,35,.14);padding:8px;min-width:248px;display:grid;gap:8px}
+.more-menu button{background:none;border:none;border-radius:var(--radius);padding:8px 16px;font-size:14px;font-weight:700;text-align:left;min-height:44px}
+.more-menu button:hover{background:var(--soft)}
+.more-menu button.on{background:var(--primary-soft);color:var(--primary)}
+.mobile-switch{display:none}
+@media(max-width:940px){
+.mobile-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--soft);border-radius:999px;padding:8px;margin-bottom:16px}
+.mobile-switch button{border:none;background:transparent;border-radius:999px;font-weight:900;font-size:14px;padding:8px;min-height:44px}
+.mobile-switch button.active{background:var(--primary);color:#fff}
+}
+.student-grid{display:grid;grid-template-columns:minmax(340px,5fr) 7fr;gap:16px;align-items:start}
+@media(max-width:940px){.student-grid{grid-template-columns:1fr}}
+.material-col{position:sticky;top:88px;display:grid;gap:16px;max-height:calc(100vh - 104px);overflow:auto;padding-right:8px}
+@media(max-width:940px){.material-col{position:static;max-height:none;overflow:visible}}
+.mat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.mat-card .mat-no{display:inline-flex;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:900;border-radius:999px;padding:4px 8px;margin-bottom:8px}
+.mat-card h3{margin:0 0 8px;font-size:16px;line-height:1.5}
+.mat-card .src{font-size:12px;color:var(--muted)}
+.video-frame{position:relative;width:100%;aspect-ratio:16/9;background:#1C1A17;border-radius:var(--radius);overflow:hidden;margin:16px 0 8px}
+.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.reading-box{background:var(--accent-soft);border:1px solid #EAD9C2;border-radius:var(--radius);padding:16px;margin:16px 0;font-size:14px}
+.reading-box strong{color:var(--accent-dark)}
+.guide{margin:8px 0 0;padding-left:24px;font-size:14px;color:var(--ink)}
+.guide li{margin:8px 0}
+.mat-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.mat-actions a,.mat-actions button{background:var(--primary);color:#fff;text-decoration:none;font-weight:900;font-size:14px;padding:8px 16px;border-radius:999px;display:inline-flex;align-items:center;min-height:44px;border:none}
+.mat-actions a.secondary{background:var(--card);color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--line)}
+.mat-actions span{font-size:12px;color:var(--muted);align-self:center}
+
+/* ===== 學生學習單（紙本感，列印時去色） ===== */
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:32px;box-shadow:var(--shadow)}
+@media(max-width:600px){.sheet{padding:24px 16px}}
+.sheet-head{border-bottom:3px double var(--primary);padding-bottom:16px}
+.badge{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:900;color:#fff}
+.sheet h2.title{font-size:20px;line-height:1.4;margin:8px 0;font-weight:900}
+.meta{font-size:14px;color:var(--muted)}
+.name-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px}
+.name-row label{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.name-row input{border:none;border-bottom:1.5px solid var(--faint);border-radius:0;padding:8px;font-size:16px;width:96px;min-height:44px;background:transparent}
+.name-row input:focus{outline:none;border-bottom-color:var(--primary)}
+.calm{background:var(--primary-soft);border:1px solid #CFE0D5;border-radius:var(--radius);padding:16px;margin-top:16px;font-size:14px;color:var(--primary-deep);line-height:1.7}
+.calm strong{color:var(--primary)}
+.sec{margin-top:24px}
+.sec>h3{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sec>h3 i{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:900;flex-shrink:0}
+.sec>h3 small{font-weight:400;color:var(--muted);font-size:12px}
+.concept{background:var(--accent-soft);border:1px solid #EAD9C2;border-radius:var(--radius);padding:16px;font-size:16px}
+.concept ul{margin:8px 0 0 24px;padding:0}
+.help-box{background:#FBEEEC;border:1px solid #EFD2CC;border-radius:var(--radius);padding:16px;font-size:14px;margin-top:8px}
+.q{font-size:16px;margin:16px 0 8px}
+.q b{line-height:1.6}
+.opts{display:grid;gap:8px;margin-top:8px}
+.opt{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer;font-size:16px;background:var(--card)}
+.opt:hover{border-color:#B9C9BF}
+.opt input{width:20px;height:20px;accent-color:var(--primary);flex-shrink:0;margin-top:2px}
+.opt:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.opt.correct{border-color:#3E7C4F;background:#EDF5EE}
+.opt.wrong{border-color:#B94A3A;background:#FBEEEC}
+.tf-row{display:flex;gap:8px;margin-top:8px}
+.tf-row label{flex:1}
+.tf-row .opt{justify-content:center;font-weight:900}
+textarea.answer{width:100%;border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;font-size:16px;line-height:1.9;background:repeating-linear-gradient(#fff,#fff 30px,#F0EADF 31px);resize:vertical;min-height:96px;color:var(--ink)}
+textarea.answer:focus{outline:2px solid var(--primary);outline-offset:1px}
+.essay-prompt{background:var(--accent-soft);border:1px solid #EAD9C2;border-radius:var(--radius);padding:16px;margin:16px 0 8px}
+.essay-prompt .ep-tag{font-size:12px;font-weight:900;color:var(--accent-dark);letter-spacing:.05em}
+.essay-prompt p{margin:8px 0 0;font-size:16px;font-weight:700;line-height:1.7}
+.scaffold{font-size:14px;color:#7A5228;background:var(--card);border:1.5px dashed #DCC39E;border-radius:var(--radius);padding:8px 16px;margin-top:8px;line-height:1.7}
+.word-hint{font-size:12px;color:var(--muted);text-align:right;margin-top:8px}
+.draw{border:1.5px dashed #CFC6B4;border-radius:var(--radius);min-height:128px;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:14px;text-align:center;padding:16px}
+.check-result{border-radius:var(--radius);padding:16px;margin-top:16px;font-size:14px;display:none}
+.check-result.show{display:block}
+.check-result.good{background:var(--primary-soft);border:1px solid #CFE0D5}
+.check-result.try{background:var(--accent-soft);border:1px solid #EAD9C2}
+.answer-box{background:var(--primary-soft);border:1px solid #CFE0D5;border-radius:var(--radius);padding:16px;font-size:14px;margin-top:16px;line-height:1.8}
+.answer-box h4{margin:16px 0 8px;font-size:14px}
+.answer-box h4:first-child{margin-top:0}
+.teacher-note{font-size:12px;color:var(--muted);background:var(--soft);border-radius:var(--radius);padding:16px;margin-top:16px;line-height:1.7}
+footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;color:var(--muted);font-size:12px;line-height:1.8}
+.q-head{display:flex;align-items:flex-start;gap:8px}
+.q-head .q-text{flex:1;min-width:0}
+.redraw{flex-shrink:0;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-size:12px;font-weight:700;color:var(--muted);min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.redraw:hover{border-color:var(--primary);color:var(--primary)}
+.redraw .ric{font-size:14px;line-height:1}
+.essay-head{display:flex;align-items:flex-start;gap:8px}
+.essay-head p{flex:1}
+
+/* ===== 彈窗預覽 ===== */
+.modal-overlay{position:fixed;inset:0;z-index:90;background:rgba(44,40,35,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.modal-overlay.hidden{display:none!important}
+.modal{background:var(--card);width:100%;max-width:820px;max-height:92vh;overflow:auto;border-radius:var(--radius) var(--radius) 0 0;padding:24px 24px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(min-width:720px){.modal-overlay{align-items:center;padding:24px}.modal{border-radius:var(--radius);max-height:88vh}}
+.modal-head{display:flex;align-items:flex-start;gap:16px}
+.modal-head h3{margin:0;font-size:20px;line-height:1.4;flex:1}
+.modal-close{flex-shrink:0;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:16px;font-weight:900;line-height:1}
+.modal .src{font-size:14px;color:var(--muted);margin-top:8px}
+.modal-meta{font-size:12px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.modal-actions a,.modal-actions button{font-weight:900;font-size:14px;padding:8px 16px;border-radius:999px;display:inline-flex;align-items:center;min-height:48px;text-decoration:none}
+.modal-actions .primary{background:var(--primary);color:#fff;border:none}
+.modal-actions .ghost{background:var(--card);color:var(--primary);border:1.5px solid var(--primary)}
+.modal-actions .picked{background:var(--primary-soft);color:var(--primary);border:1.5px solid var(--primary)}
+.modal h4{margin:24px 0 8px;font-size:16px}
+.modal .keypoints{background:var(--soft);border:1px solid var(--line);border-radius:var(--radius);padding:16px;font-size:16px;line-height:1.8}
+body.modal-open{overflow:hidden}
+.print-preview-note{background:var(--accent-soft);border:1px solid #EAD9C2;border-radius:var(--radius);padding:16px;font-size:14px;margin-bottom:16px;line-height:1.7}
+#printSheet .sheet{box-shadow:none}
+.write-lines{border:1.5px solid var(--line);border-radius:var(--radius);padding:8px 16px;min-height:88px;line-height:1.9;background:repeating-linear-gradient(#fff,#fff 30px,#F0EADF 31px);white-space:pre-wrap;font-size:16px}
+@media(prefers-reduced-motion:reduce){
+.tray-panel,.tray-toggle .chev{transition:none}
+html{scroll-behavior:auto}
+}
+
+/* ===== A4 列印：只印學習單，去色、不印螢幕卡片與彩色標籤 ===== */
+@page{size:A4;margin:14mm 15mm}
+@media print{
+.topbar,.toolbar,.mobile-switch,.material-col,.page-head,.chip-summary,footer,.no-print,.tray,.redraw,.teacher-note,.answer-box,.check-result,.more-menu{display:none!important}
+body{background:#fff;padding-bottom:0;font-size:14px}
+.wrap{padding:0;max-width:none}
+#page1,#page2{display:none!important}
+.student-grid{grid-template-columns:1fr}
+.sheet{box-shadow:none;border:none;padding:0;border-radius:0}
+.sheet-head{border-bottom:3px double #000}
+.badge{background:#fff!important;color:#000;border:1px solid #666}
+.sheet h2.title{font-size:20px}
+.sec{margin-top:16px;break-inside:avoid-page}
+.q,.essay-prompt,.concept,.calm,.help-box{break-inside:avoid}
+.concept,.calm,.help-box,.essay-prompt,.scaffold,.reading-box{background:#fff;border:1px solid #999;color:#000}
+.calm strong,.concept strong,.essay-prompt .ep-tag{color:#000!important}
+.sec>h3 i{background:#fff;color:#000;border:1.5px solid #000}
+.opt{border-color:#999}
+.opt:has(input:checked){background:#fff}
+textarea.answer{border-color:#999;background:repeating-linear-gradient(#fff,#fff 30px,#DDD 31px)}
+.name-row input{border-bottom:1.5px solid #666}
+a{text-decoration:none;color:#000}
+body.print-preview-open .topbar,body.print-preview-open main,body.print-preview-open footer,body.print-preview-open #previewModal{display:none!important}
+body.print-preview-open #printModal{position:static;background:#fff;display:block!important;overflow:visible}
+body.print-preview-open #printModal .modal{max-width:none;max-height:none;overflow:visible;border-radius:0;padding:0}
+body.print-preview-open .print-preview-note,body.print-preview-open #printModal .modal-head{display:none!important}
+}
+</style>
+</head>
+<body data-page="1">
+<header class="topbar">
+<div class="top-inner">
+<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5.2 8.5 4.5 6 4.5v14c2.5 0 4.5.7 6 2 1.5-1.3 3.5-2 6-2v-14c-2.5 0-4.5.7-6 2z"/><path d="M12 6.5v14"/><path d="M12 6.5c0-2 1.4-3.5 3.5-3.5 0 2-1.4 3.5-3.5 3.5z"/></svg></span><div><h1>學習單自動生成器</h1><p>生教組長工作台・國小學務處</p></div></div>
+<nav class="stepper" aria-label="操作步驟">
+<button class="step-btn active" id="stepBtn1" aria-label="第一步：設定學習單（類別、年級、難度、題型）" onclick="goPage(1)"><span class="num">1</span><span class="lbl-full">設定</span><span class="lbl-short">設定</span></button>
+<button class="step-btn" id="stepBtn2" aria-label="第二步：挑選影片與文章" onclick="goPage(2)"><span class="num">2</span><span class="lbl-full">挑素材</span><span class="lbl-short">素材</span></button>
+<button class="step-btn" id="stepBtn3" aria-label="第三步：學生作答頁（素材與學習單並排對照）" onclick="goPage(3)"><span class="num">3</span><span class="lbl-full">作答頁</span><span class="lbl-short">作答</span></button>
+</nav>
+<button class="help-btn" id="helpBtn" aria-label="使用說明" aria-expanded="false" aria-controls="helpPanel" onclick="toggleHelp()"><span class="lbl-full">使用說明</span><span class="lbl-short">說明</span></button>
+</div>
+<div class="help-panel hidden" id="helpPanel">
+<div class="help-inner">
+<h2>使用說明</h2>
+<p>給生教組長與導師的學習單工具，涵蓋性平、霸凌、國小法律、防災、交通安全五大事件類別（共 22 個細項）。三個步驟完成一張可以邊看素材邊寫、著重思考與反思的學習單。</p>
+<div class="help-steps">
+<div class="help-step"><span class="num">1</span><strong>設定學習單</strong><p>選事件類別與細項，同時選低／中／高年級、難度（基礎理解、進階思考、挑戰反思），以及要出的大題，包含申論反思題。</p></div>
+<div class="help-step"><span class="num">2</span><strong>挑選影片與文章</strong><p>22 細項每細項至少 3 部影片＋3 篇文章可挑，依設定推薦素材，每筆標示類別、難度與類型，細項、適合年級與思考方向寫在卡片內文，方便快速挑選。挑 1–3 筆後按下方「生成學習單」。</p></div>
+<div class="help-step"><span class="num">3</span><strong>學生邊看邊寫</strong><p>挑好的影片與文章放在學習單旁邊對照，學生一邊看一邊寫。老師可開啟教師版答案與評量規準，也可列印 A4 或下載 Word。</p></div>
+</div>
+<p class="help-note">適用於事件預防、行為輔導與安全教育。涉及實際案件時，請先依校內通報與輔導流程處理，不以學習單取代處理程序。</p>
+</div>
+</div>
+</header>
+
+<main class="wrap" id="page1">
+<div class="page-head"><h2>第一頁・設定學習單</h2><p>先決定這張學習單要談哪一種事件、給哪個年級、思考要多深、要出哪些大題。設定好之後，再到第二頁挑素材。</p></div>
+<div class="setup-grid">
+<section class="panel">
+<div class="label"><i>1</i>事件類別</div>
+<div class="theme-grid" id="themeGrid"></div>
+<div class="label"><i>2</i>細項 <span>依事件／行為再分細，題目與素材都會對應這個細項</span></div>
+<div class="sub-grid" id="subGrid"></div>
+<div class="two-col">
+<div>
+<div class="label"><i>3</i>年級學段</div>
+<div class="pills" id="bandPills">
+<button class="pill" data-band="low" onclick="setBand('low')">低年級 1–2</button>
+<button class="pill active" data-band="mid" onclick="setBand('mid')">中年級 3–4</button>
+<button class="pill" data-band="high" onclick="setBand('high')">高年級 5–6</button>
+</div>
+<div style="margin-top:8px"><select id="gradeSel" onchange="onGradeChange()" aria-label="年級">
+<option value="1">一年級</option><option value="2">二年級</option>
+<option value="3" selected>三年級</option><option value="4">四年級</option>
+<option value="5">五年級</option><option value="6">六年級</option>
+</select></div>
+</div>
+<div>
+<div class="label"><i>4</i>學習單標題 <span>可自訂</span></div>
+<input type="text" id="customTitle" placeholder="留空會依細項自動產生" oninput="renderSummary()">
+<div class="preset-row">
+<div class="label" style="margin-top:14px">生教組長常用組合</div>
+<div class="pills">
+<button class="pill" onclick="preset('bullying','cyber','high','challenge')">網路霸凌・高年級・挑戰反思</button>
+<button class="pill" onclick="preset('gender','exploit','high','advanced')">性剝削・高年級・進階思考</button>
+<button class="pill" onclick="preset('law','theft','mid','advanced')">偷竊・中年級・進階思考</button>
+<button class="pill" onclick="preset('disaster','quake','mid','basic')">地震・中年級・基礎理解</button>
+<button class="pill" onclick="preset('traffic','bike_vehicle','high','advanced')">自行車×汽機車・高年級</button>
+</div>
+</div>
+</div>
+</div>
+<div class="label"><i>5</i>難度與思考深度 <span>難度越高，申論題越要求反思自己與提出行動</span></div>
+<div class="diff-grid" id="diffGrid"></div>
+<div class="label"><i>6</i>大題題型 <span>可複選，至少保留一種</span></div>
+<div class="type-grid" id="typeGrid"></div>
+<p class="inline-hint hidden" id="typeHint" role="status"></p>
+</section>
+<aside class="summary" id="summaryBox"></aside>
+</div>
+</main>
+
+<main class="wrap hidden" id="page2">
+<div class="page-head"><h2>第二頁・挑選影片與文章</h2><p>依第一頁的設定推薦素材。每張卡片標示類型、類別與難度，細項、適合年級與思考方向寫在卡片內文。挑選 1–3 筆最合適的（建議 1 部影片＋1 篇文章），再按最下方「生成學習單」。</p></div>
+<div class="chip-summary" id="pickSummary"></div>
+<section class="filters">
+<div class="filters-grid">
+<div>
+<div class="label">素材範圍</div>
+<div class="pills" id="scopePills">
+<button class="pill active" data-scope="sub" onclick="setScope('sub')">本細項推薦</button>
+<button class="pill" data-scope="theme" onclick="setScope('theme')">同大類全部</button>
+<button class="pill" data-scope="all" onclick="setScope('all')">全部素材</button>
+</div>
+<div class="label">類型</div>
+<div class="pills" id="kindPills">
+<button class="pill active" data-kind="all" onclick="setKind('all')">影片＋文章</button>
+<button class="pill" data-kind="video" onclick="setKind('video')">只看影片</button>
+<button class="pill" data-kind="article" onclick="setKind('article')">只看文章</button>
+</div>
+<div class="label">關鍵字</div>
+<input type="search" id="keyword" placeholder="例如：私密照、1953、修復、淹水、安全帽…" oninput="renderPick()">
+</div>
+<div>
+<div class="label">難度</div>
+<div class="pills" id="levelPills">
+<button class="pill active" data-level="all" onclick="setLevel('all')">全部難度</button>
+<button class="pill" data-level="basic" onclick="setLevel('basic')">入門</button>
+<button class="pill" data-level="advanced" onclick="setLevel('advanced')">進階</button>
+<button class="pill" data-level="challenge" onclick="setLevel('challenge')">挑戰</button>
+</div>
+<div class="label">思考方向</div>
+<div class="pills" id="thinkPills"></div>
+<div class="label">年級</div>
+<div class="pills" id="bandFilterPills">
+<button class="pill active" data-bf="fit" onclick="setBandFilter('fit')">符合目前年級</button>
+<button class="pill" data-bf="all" onclick="setBandFilter('all')">全部年級</button>
+</div>
+</div>
+</div>
+</section>
+<div class="result-bar"><strong id="pickCount"></strong><span id="poolHint"></span><span>標示「推薦」者同時符合細項、年級與難度；點「加入學習單」即可挑選</span></div>
+<div class="res-grid" id="resGrid"></div>
+<div class="empty hidden" id="pickEmpty"><p style="margin:0 0 16px">目前篩選下找不到素材。本細項素材池並不空，可能是年級、難度或關鍵字太窄；可改選「同大類全部」，或放寬年級再挑。</p><div class="pills" style="justify-content:center"><button class="pill" onclick="setScope('theme')">改選同大類全部</button><button class="pill" onclick="setBandFilter('all')">放寬為全部年級</button><button class="pill" onclick="resetPickFilters()">清除難度／方向／關鍵字</button></div></div>
+<div class="tray" id="tray"></div>
+</main>
+
+<main class="wrap hidden" id="page3">
+<div class="page-head"><h2>第三頁・學生作答頁</h2><p>左邊是老師挑好的影片與文章，右邊是學習單。學生寫題目時可以隨時回頭看素材、對照內容，再寫下自己的想法。手機上可用下方按鈕切換「看素材／寫學習單」。</p></div>
+<div class="chip-summary" id="studentSummary"></div>
+<div class="toolbar no-print">
+<button class="tool-btn" onclick="goPage(2)">← 回去挑素材</button>
+<div class="toolbar-actions">
+<button class="tool-btn primary-tool" onclick="openPrintPreview()">列印預覽</button>
+<button class="tool-btn primary-tool" onclick="downloadWord()">下載 Word</button>
+<div class="more-wrap">
+<button class="tool-btn" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" onclick="toggleMore(event)">更多 ▾</button>
+<div class="more-menu hidden" id="moreMenu" role="menu">
+<button role="menuitem" onclick="closeMore();goPage(1)">修改設定</button>
+<button role="menuitem" onclick="closeMore();shuffleQuestions()">換一組題目</button>
+<button role="menuitem" id="answerToggle" onclick="toggleAnswers()">教師版答案與評量規準</button>
+<button role="menuitem" id="copyBtn" onclick="copySheet()">複製學習單文字</button>
+</div>
+</div>
+</div>
+</div>
+<div class="mobile-switch no-print" role="tablist" aria-label="素材與學習單切換">
+<button id="mswMat" onclick="mobilePane('mat')">看素材</button>
+<button id="mswSheet" class="active" onclick="mobilePane('sheet')">寫學習單</button>
+</div>
+<div class="student-grid">
+<section class="material-col" id="materialCol" aria-label="老師挑選的素材"></section>
+<article class="sheet" id="sheet"></article>
+</div>
+<p class="no-print" style="font-size:12px;color:#6F675C;margin-top:14px">列印紙本：點「開啟純淨列印預覽」先確認 A4 版面（只含基本資料、安心小語、觀念小教室與所有題目，教師答案與按鈕不會印出），再用瀏覽器／裝置的列印功能印出；也可以下載 Word 檔（.doc）再自行微調。</p>
+</main>
+
+<div class="modal-overlay hidden" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle" onclick="if(event.target===this)closePreview()">
+<div class="modal" id="previewContent"></div>
+</div>
+<div class="modal-overlay hidden" id="printModal" role="dialog" aria-modal="true" aria-label="純淨列印預覽" onclick="if(event.target===this)closePrintPreview()">
+<div class="modal">
+<div class="modal-head"><h3>純淨列印預覽（A4 學生版）</h3><button class="modal-close" onclick="closePrintPreview()" aria-label="關閉列印預覽">✕</button></div>
+<p class="print-preview-note">下面就是印出來的樣子：只含學生基本資料、安心小語、觀念小教室與所有題目；按鈕、素材、教師答案與評量規準都不會印出。確認後，請用瀏覽器／裝置的列印功能印出這一頁；想改字體或加校徽，請用「下載 Word 檔（.doc）」。</p>
+<div id="printSheet"></div>
+<div class="modal-actions no-print"><button class="ghost" onclick="closePrintPreview()">回到作答頁</button><button class="primary" onclick="downloadWord()">下載 Word 檔（.doc）</button></div>
+</div>
+</div>
+
+<footer>
+分類說明：霸凌五類（肢體、言語、關係、網路、反擊型）依教育部《校園霸凌知多少？家長手冊》；性平事件區分性騷擾、性剝削、性侵害，校園性別事件知悉後依規定通報（24 小時內校安與社政通報，依學校窗口辦理）。求助專線：113 保護專線、1953 反霸凌專線、110 報警、119 火災救護。素材難度與思考方向標籤為教學挑選輔助，請老師依班級狀況預覽後使用；影片與文章版權屬原製作單位。申論題沒有標準答案，評量重點在學生能否說出感受、換位思考、反思自己的行為並提出可行的行動。涉及實際事件時，請先依校內通報與輔導流程處理，不以學習單取代處理程序。
+</footer>
+<script>
+var THEMES={
+gender:{name:"性平事件",color:"#2E5748",desc:"性騷擾・性剝削・性侵害"},
+bullying:{name:"霸凌事件",color:"#2E5748",desc:"肢體・言語・關係・網路・反擊型"},
+law:{name:"國小法律專區",color:"#2E5748",desc:"行為偏差：偷竊・逃學・中輟・性平・霸凌・打架・髒話"},
+disaster:{name:"防災",color:"#2E5748",desc:"地震・水災・火災"},
+traffic:{name:"交通安全",color:"#2E5748",desc:"機車／汽車／自行車 × 行人與車輛"}
+};
+
+/* 五個事件類別同一套線性 icon（stroke 1.8、圓角端點），不靠顏色區分類別 */
+var THEME_ICONS={
+gender:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h7M8.5 14h7"/></svg>',
+bullying:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.5V11c0 4.6-3 7.9-7 10-4-2.1-7-5.4-7-10V5.5z"/><path d="M12 15.4s-2.7-1.7-2.7-3.5c0-.9.7-1.6 1.5-1.6.5 0 .9.3 1.2.7.3-.4.7-.7 1.2-.7.8 0 1.5.7 1.5 1.6 0 1.8-2.7 3.5-2.7 3.5z"/></svg>',
+law:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4" r="1.3"/><path d="M12 5.3V17M5 7h14M8 20h8M12 17l-2.5 3h5z"/><path d="M5 7L2.8 11.6a2.9 2.9 0 0 0 4.4 0zM19 7l-2.2 4.6a2.9 2.9 0 0 0 4.4 0z"/></svg>',
+disaster:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M9.5 14.5l2 2 3.5-4"/></svg>',
+traffic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="18" rx="3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="16.5" r="1.3"/></svg>'
+};
+var BAND_NAME={low:"低年級（1–2年級）",mid:"中年級（3–4年級）",high:"高年級（5–6年級）"};
+var BAND_SHORT={low:"低年級",mid:"中年級",high:"高年級"};
+var BAND_TASK={low:"低年級作答方式：老師唸題，學生圈選或畫圖回答。",mid:"中年級作答方式：圈選後，試著寫出一句理由。",high:"高年級作答方式：寫出你的判斷理由，以及正確的求助／通報／行動步驟。"};
+
+/* 每個細項：desc 說明、focus 再分細的重點、concept 觀念、quiz 選擇、tf 是非、scenario 情境、draw 畫圖、help 求助提醒、watch 觀後題 */
+function S(id,name,desc,focus,concept,quiz,tf,scenario,draw,help,watch){
+return {id:id,name:name,desc:desc,focus:focus,concept:concept,quiz:quiz,tf:tf,scenario:scenario,draw:draw,help:help,watch:watch};
+}
+var SUBS={
+gender:[
+S("harass","性騷擾","不受歡迎、與性或性別有關的言行，讓人不舒服","言語性騷擾|肢體碰觸|網路性騷擾|身體界線".split("|"),
+["性騷擾是「不受歡迎」且與性或性別有關的言語、動作或訊息，讓人感到不舒服、被冒犯。","就算是開玩笑、熟人或同學，只要對方不喜歡，就要立刻停止。","遇到不舒服的碰觸或話語：大聲說不要、離開現場、告訴老師或家人。"],
+[["同學一直評論你的身材，還說只是開玩笑，你很不舒服。這是？",["沒關係，笑一笑就好","不受歡迎的言語，可能構成性騷擾，要說不要並告訴老師","跟著評論回去"],1],
+["有人故意碰觸你的身體，你應該？",["忍耐不要說","明確說不要、離開，並告訴大人","推他更大力"],1],
+["下列哪一句是尊重身體界線？",["你不給我抱就不是朋友","我可以抱你一下嗎？你說不要我就停","大家都這樣玩"],1]],
+[["只要對方沒有大哭，就不算讓人不舒服。",false],["相信自己不舒服的感覺，並求助，是正確的。",true]],
+"小安不想玩親親抱抱的遊戲，同學說「不玩就不是朋友」。小安可以怎麼說、怎麼做？旁邊的同學又可以怎麼幫忙？",
+"畫出「尊重身體界線」：用手勢或一句話表達不要，或畫出先詢問再碰觸的正確畫面。",
+"求助：告訴導師／學務處／輔導室；也可撥 113 保護專線。校園性別事件由學校依規定通報與處理。",
+"看完影片／讀完文章後，寫下：哪一種言行讓主角不舒服？他用了什麼方法求助？"),
+S("exploit","性剝削","利用兒少拍攝、傳送私密影像或進行性交易","私密照索取|網路交友誘騙|散布影像|不拍不傳".split("|"),
+["要求、誘騙或強迫兒少拍私密照、傳私密影像，就是性剝削，拍攝、持有、散布都可能觸法。","記住「不拍、不傳、不留存，要截圖存證、要告訴大人」。","網友給遊戲點數、禮物換照片是陷阱；私密照不是愛或友誼的證明。"],
+[["網友說傳私密照就送遊戲點數，你應該？",["傳一張就好","拒絕、封鎖並截圖告訴師長","傳同學的照片代替"],1],
+["看到有人轉傳同學的私密照，正確做法是？",["跟著轉傳","不轉傳、不取笑，檢舉並告訴老師","存下來慢慢看"],1],
+["私密照外流時，誰做錯事？",["被拍的人活該","散布與索取影像的人做錯，不應責備被害者","看的人都沒錯"],1]],
+[["自願自拍私密照傳給別人，就完全沒有風險。",false],["遇到索取私密照，要截圖存證並求助。",true]],
+"學姐被網友威脅：不繼續傳照片就要公開舊照片。她很害怕。請寫下安慰她的話，以及她可以做的三個步驟。",
+"設計一張「不拍、不傳、要求助」小海報，畫上你記得的口訣。",
+"求助：113 保護專線、110；影像下架可透過學校協助聯繫 iWIN 等單位。不要自行與對方談判。",
+"影片／文章中提到哪些誘騙手法？請寫出一種，並寫下你的拒絕句。"),
+S("assault","性侵害","違反意願的性接觸行為，兒少受法律特別保護","身體自主|熟人與陌生人|勇敢求助113|不責備被害者".split("|"),
+["任何人都不可以強迫你做與身體隱私有關的事；年紀小更受法律保護。","加害者可能是陌生人，也可能是認識的人；感覺不對勁就要告訴可信任的大人。","發生事情不是你的錯。盡快告訴師長／家人，必要時撥 113 或 110，由大人陪同處理。"],
+[["有人強迫你做讓身體很不舒服、又叫你保密的事，你應該？",["保守秘密","告訴可信任的大人，必要時打 113","自己想辦法報復"],1],
+["下列哪一句正確？",["被侵害的人一定做錯了什麼","不是被害者的錯，要勇敢求助","只要是認識的人就一定安全"],1],
+["遇到立即危險時，先打哪支電話？",["110","104","1953"],0]],
+[["大人叫你保密的身體接觸，也要告訴其他可信任的大人。",true],["未滿 16 歲受到法律特別保護，同意也不能讓侵害變合法。",true]],
+"同學偷偷告訴你，他遇到讓他很害怕的身體接觸，對方叫他不要說。你會怎麼陪他、告訴誰？寫下你的行動。",
+"畫出你的「安全大人地圖」：寫下 3 位你可以求助的大人。",
+"求助：113 保護專線（24 小時）、110 報警。老師知悉疑似校園性別事件，須依規定儘速通報。",
+"從影片／文章中，寫下一個求助管道和一句安慰被害者的話。")
+],
+bullying:[
+S("physical","肢體霸凌","打、推、踢、撞、掐、搶奪財物等身體傷害","推打踢撞|搶奪財物|關廁所|傷害後果".split("|"),
+["肢體霸凌是故意、重複地打、推、踢、撞或搶奪財物，讓對方受傷或害怕。","偶發衝突與霸凌不同，但動手傷害別人一樣要負責。","被打不要打回去：離開、找老師、驗傷與保留證據，告訴家人。"],
+[["每天故意推倒同學讓他哭，屬於？",["只是玩遊戲","肢體霸凌","體育活動"],1],
+["被同學打了，第一步應該？",["找朋友打回去","離開現場並告訴老師","忍耐不要說"],1],
+["搶走同學的東西不還，可能涉及？",["借用","霸凌，也可能觸法","分享"],1]],
+[["被霸凌的人打回去，就能解決問題。",false],["旁觀者不圍觀起鬨、去找老師，是幫助。",true]],
+"下課時，阿寶常被推擠，書包也被藏起來。你看到了，你會怎麼做？寫下三個行動。",
+"畫出「勇敢的旁觀者」陪同學去找老師的畫面。",
+"求助：導師／學務處、1953 反霸凌專線；受傷先就醫並保留證據。",
+"影片中主角受到什麼肢體對待？旁觀者做了什麼改變？"),
+S("verbal","言語霸凌","恐嚇、嘲笑、污辱、取難聽綽號","取綽號|嘲笑外表|恐嚇|言語傷害".split("|"),
+["言語霸凌包括出言恐嚇、嘲笑污辱、取難聽綽號，重複發生會造成心理傷害。","「只是開玩笑」要看對方感受；對方不舒服就要停並道歉。","聽到難聽話不跟著笑、不轉述，陪伴被笑的同學並告訴老師。"],
+[["幫同學取難聽綽號，每天叫他，屬於？",["言語霸凌","友善暱稱","打招呼"],0],
+["同學說他不喜歡這個綽號，你應該？",["繼續叫才好玩","停止並道歉","叫更多人一起叫"],1],
+["言語傷害可能造成什麼後果？",["完全沒影響","讓人難過、自卑，甚至不敢上學","讓人更堅強不用管"],1]],
+[["沒有動手就不算霸凌。",false],["恐嚇別人交出東西，是嚴重行為。",true]],
+"班上有人幫小安取綽號，大家跟著笑。如果你是小安的朋友，你會說什麼、做什麼？",
+"寫一句鼓勵被嘲笑同學的話，並畫上讓他開心的圖。",
+"求助：導師／輔導室、1953 反霸凌專線。",
+"影片／文章中，哪一句話最傷人？可以改成怎麼說？"),
+S("relational","關係霸凌","排擠孤立、聯合他人對付某人、散播謠言","排擠孤立|操弄友誼|散播謠言|小團體".split("|"),
+["關係霸凌是排擠孤立、叫大家不要跟某人玩，或散播謠言破壞人際關係。","它常和言語霸凌一起出現，不動手也一樣傷人。","不參與排擠、不傳謠言，主動邀請被孤立的同學，並告訴老師。"],
+[["叫全班不要跟某人玩，屬於？",["關係霸凌","團體合作","自由選擇不用管"],0],
+["聽到關於同學的謠言，應該？",["馬上轉傳","不傳播，先查證並告訴老師","加油添醋"],1],
+["幫助被排擠同學的方法是？",["跟著孤立他","邀請他一起活動並陪伴他","假裝沒看到"],1]],
+[["排擠別人沒有動手，所以不是霸凌。",false],["散播不實謠言可能觸法。",true]],
+"小團體說誰跟轉學生玩就不是朋友。你很想跟轉學生玩，又怕被排擠，你會怎麼決定？",
+"畫出「邀請新朋友」的畫面，寫一句邀請的話。",
+"求助：導師／輔導室、1953 反霸凌專線。",
+"影片中排擠是怎麼發生的？誰站出來打破了排擠？"),
+S("cyber","網路霸凌","留言攻擊、散布謠言／影像、假冒身分、個資外洩","留言攻擊|散布影像|假冒身分|截圖存證".split("|"),
+["網路霸凌包括留言攻擊、散播謠言或影像、假冒身分、公開個資，傳播快又難刪除。","不按讚、不轉傳、不留言附和；截圖存證、封鎖檢舉、告訴師長。","網路發言會留下紀錄，匿名也不是免責，仍可能要負法律責任。"],
+[["在群組看到同學被留言攻擊，你應該？",["跟著按讚","截圖存證並告訴老師","轉傳給更多人"],1],
+["網路上用匿名罵人，結果是？",["完全查不到","仍可能被查出並負責任","刪掉就沒事"],1],
+["公開同學電話住址，屬於？",["分享資訊","網路霸凌／侵害個資，要停止並檢舉","開玩笑"],1]],
+[["網路霸凌只發生一次，也可能造成長期傷害。",true],["把攻擊留言刪掉，就不會留下任何紀錄。",false]],
+"班級群組有人貼小安的醜照並留言取笑，很多人按讚。你會怎麼做？寫出你的三個行動。",
+"設計你的「網路停看聽」提醒卡：發文前先檢查三件事。",
+"求助：導師／學務處、1953；保留截圖，不要自行與攻擊者對罵。",
+"影片中旁觀者選擇發聲還是沉默？結果有什麼不同？"),
+S("retaliatory","反擊型霸凌","受凌者反擊，或轉而欺負更弱小的人","受凌反擊|欺負弱小|情緒出口|修復關係".split("|"),
+["反擊型霸凌是長期被欺負後反擊，或轉去欺負比自己弱小的人，形成循環。","受害值得被幫助，但傷害別人一樣不對，需要大人介入打破循環。","生氣時先離開、深呼吸、找老師或輔導室說出感受，不要找人出氣。"],
+[["被欺負後去欺負更小的同學，這是？",["正義","反擊型霸凌，仍要負責","沒關係"],1],
+["打破霸凌循環的方法是？",["以暴制暴","告訴大人、接受輔導、學習表達情緒","忍到爆發"],1],
+["你發現被霸凌的同學開始欺負別人，應該？",["跟著欺負","告訴老師，讓大人同時幫助雙方","拍影片嘲笑"],1]],
+[["曾經是被害者，就可以傷害別人。",false],["說出自己的委屈並求助，比反擊更能解決問題。",true]],
+"阿哲長期被嘲笑，最近開始推低年級同學出氣。如果你是他的朋友，你會怎麼勸他、找誰幫忙？",
+"畫出你的「情緒降溫方法」：深呼吸、離開現場、找人說話，選一種畫下來。",
+"求助：輔導室、導師、1953。學校會同時關心受凌與行為輔導。",
+"影片／文章中，反擊帶來什麼後果？有沒有更好的出口？")
+],
+law:[
+S("theft","偷竊","不告而取、侵占遺失物、竊盜的法律責任","不告而取|侵占遺失物|歸還賠償|誠信".split("|"),
+["未經同意拿走別人的東西就是偷竊；「借一下再偷偷還」也不行。","撿到東西要交給老師或警察招領，占為己有是侵占。","做錯要誠實、歸還、道歉與賠償，勇敢修正比掩蓋更好。"],
+[["趁同學不注意拿走他的手機玩再放回，這是？",["沒關係","不告而取，是偷竊行為","借用"],1],
+["撿到錢包，正確做法是？",["把錢拿走","交給老師或警察局招領","等失主用零食交換"],1],
+["從爸媽錢包拿錢沒先問，屬於？",["家人的錢沒關係","未經同意取走，是不對的行為","零用錢"],1]],
+[["年紀小偷東西，完全不用負責。",false],["歸還並道歉，是修正錯誤的重要一步。",true]],
+"你在地上撿到 100 元，旁邊沒人看到，又很想買貼紙。你會怎麼做？為什麼？",
+"畫一位「誠信小公民」拾金不昧的畫面。",
+"提醒：竊盜可能涉及刑法與少年事件處理，學校會通知家長並輔導；先歸還與道歉。",
+"影片中主角拿了什麼？他學到「不告而取」是什麼意思？"),
+S("truancy","逃學","遲到、翹課、未請假不到校的預防與輔導","遲到翹課|請假程序|學習困難|求助老師".split("|"),
+["逃學是未經請假不到校或翹課；有困難要先請假並告訴老師，不要自己消失。","不想上學常有原因：課業、人際、家庭或身體不舒服，說出來才能幫忙。","同學沒來上學又聯絡不上，要告訴老師，讓大人確認安全。"],
+[["早上肚子痛不能上學，應該？",["直接睡覺不說","請家長幫忙向學校請假","去公園玩"],1],
+["同學說要翹課去打電動，邀你一起，你應該？",["一起去","拒絕並勸他回教室，必要時告訴老師","幫他保密"],1],
+["不想上學時，最好的方法是？",["逃學躲起來","告訴老師／家人原因，一起想辦法","假裝生病很多天"],1]],
+[["翹一節課沒關係，不用告訴任何人。",false],["學習跟不上可以求助，不必用逃學逃避。",true]],
+"小明因為數學跟不上，越來越不想上學，想翹課。你是他的朋友，你會怎麼陪他、找誰幫忙？",
+"畫出你喜歡學校的一個角落，並寫下讓你想來上學的理由。",
+"提醒：未請假缺課學校會聯繫家長確認安全；有困難找導師／輔導室。",
+"文章／影片中，學生為什麼不想上學？大人用了什麼方法幫助他？"),
+S("dropout","中輟","長期未到校的通報、追蹤與復學輔導","三日未到校通報|復學輔導|家庭支持|不放棄學習".split("|"),
+["未經請假、不明原因未到校達三日以上，學校會列為中輟並通報、協尋與輔導復學。","中輟不是標籤，背後常有家庭、學習或人際困難，需要支持而非責備。","同學長期沒來，要告訴老師；復學的同學需要歡迎與陪伴，不要嘲笑。"],
+[["同學三天沒來又沒請假，學校會？",["不管他","聯繫家長、通報並協尋輔導復學","直接退學"],1],
+["復學回來的同學，最需要的是？",["被嘲笑","歡迎、陪伴與學習協助","被孤立"],1],
+["家庭有困難無法上學，可以？",["自己放棄","告訴學校，連結社工與資源協助","去打工不上學"],1]],
+[["中輟的學生就是壞學生。",false],["完成國民教育是權利，學校會協助復學。",true]],
+"轉學生小華很久沒來上學，老師說他今天復學了。你會怎麼歡迎他、幫他跟上進度？",
+"寫一張歡迎卡給復學同學，畫上鼓勵的圖。",
+"提醒：中輟通報與復學輔導由學校、教育局、社政與警政合作；個案資料要保密。",
+"文章中，中輟通報的條件是什麼？復學後學校提供哪些協助？"),
+S("gender_law","性平（法律責任）","性騷擾、性侵害、性剝削的法律與通報","性平法|刑法保護兒少|24小時通報|保密原則".split("|"),
+["校園性別事件包含性侵害、性騷擾、性霸凌，學校知悉後要依規定通報與處理。","未滿 16 歲受刑法特別保護；拍攝、散布兒少私密影像觸犯性剝削防制條例。","知道同學受害不要散播消息，陪他告訴老師，並尊重隱私。"],
+[["知道同學疑似遭受性騷擾，應該？",["到處跟人說","陪他告訴老師，並保密","自己找對方理論"],1],
+["散布兒少私密影像，可能觸犯？",["兒少性剝削防制條例","交通規則","著作權而已"],0],
+["校園性別事件通報的原則是？",["等很久再說","知悉後儘速依規定通報","只告訴朋友"],1]],
+[["被害者的資料可以公開討論。",false],["113 是性侵害、性騷擾求助專線。",true]],
+"朋友告訴你他被傳私密照威脅，拜託你保密。你如何在保護他的同時，找大人幫忙？",
+"寫下「保密與求助」守則：不散播、不責備、陪求助。",
+"求助：113、110；學校窗口為學務處／性平會，依規定 24 小時內通報。",
+"文章中，性騷擾與性侵害的定義有什麼不同？"),
+S("bully_law","霸凌（法律責任）","霸凌可能涉及傷害、恐嚇、公然侮辱、誹謗","傷害罪|恐嚇勒索|公然侮辱|誹謗".split("|"),
+["霸凌行為可能同時觸法：打人是傷害、勒索是恐嚇、公開罵人可能公然侮辱、散播謠言可能誹謗。","「開玩笑」不能免責，要看行為與傷害結果。","保留證據、告訴師長，由學校依霸凌防制準則調查與輔導。"],
+[["恐嚇同學交出零用錢，屬於？",["借錢","恐嚇勒索，是嚴重行為","玩笑"],1],
+["在網路公開罵同學難聽的話，可能涉及？",["公然侮辱","言論自由完全沒事","誇獎"],0],
+["散播不實謠言害同學名譽受損，可能涉及？",["誹謗","分享資訊","討論"],0]],
+[["未滿 14 歲做任何事都不用負責。",false],["截圖、保留訊息是重要證據。",true]],
+"同學在匿名版留言攻擊轉學生，還說查不到。你會怎麼回應與處理？",
+"畫出「發文前停看聽」檢查表：真實嗎？傷人嗎？合法嗎？",
+"求助：1953、導師／學務處；涉及犯罪由學校與家長協助報警。",
+"影片／文章中，哪個行為同時是霸凌又觸法？"),
+S("fight","打架","衝突升級、傷害責任與情緒降溫","衝突降溫|傷害責任|旁觀者安全|修復關係".split("|"),
+["打架可能造成傷害並負法律與校規責任；先動手、還手都要負責。","衝突時先停、深呼吸、離開現場、找老師，不要圍觀起鬨。","事後要道歉、賠償與修復關係，學習用說的解決問題。"],
+[["走廊被撞到，對方大小聲，你應該？",["推回去","先冷靜釐清，必要時找老師","找朋友圍毆"],1],
+["看到同學要打架，旁觀者應該？",["喊打喊殺","保持距離並通知老師","加入其中一邊"],1],
+["打傷同學可能面臨？",["完全沒事","醫療賠償、校規與法律責任","被表揚"],1]],
+[["還手打人就不算打架。",false],["道歉與賠償是修復關係的一部分。",true]],
+"下課兩位同學因為球賽吵起來，快要動手。你在旁邊，你會怎麼做才安全又能幫忙？",
+"畫出你的情緒溫度計：生氣到幾度時要離開現場找老師？",
+"提醒：受傷先就醫；學校會通知家長並進行輔導與修復。",
+"影片中三種選擇的結局有什麼不同？你會選哪一種？"),
+S("profanity","髒話","粗話、公然侮辱與好好說話","好好說話|公然侮辱|情緒表達|尊重他人".split("|"),
+["髒話會傷人，也可能構成公然侮辱；生氣可以用「我覺得…」好好說。","模仿網路或同儕的粗話，要先想意思與場合是否合適。","聽到髒話不跟著學、不起鬨，提醒對方換句話說。"],
+[["生氣時更好的說法是？",["罵髒話出氣","我很生氣，因為你弄壞我的東西，請你道歉","大聲吼叫"],1],
+["公開用髒話罵同學，可能涉及？",["公然侮辱","幽默","溝通技巧"],0],
+["同學一直說髒話，你可以？",["跟著學","提醒他好好說，必要時告訴老師","錄下來嘲笑"],1]],
+[["大家都說髒話，所以沒關係。",false],["好好說話也能表達生氣。",true]],
+"打球輸了，同學罵髒話又怪隊友。你會怎麼勸他換句話說？寫下你的說法。",
+"設計三句「好好說話」替代句，寫在對話框裡。",
+"提醒：言語衝突升級時找老師；持續辱罵他人依校規輔導。",
+"影片中說髒話帶來什麼結果？主角學到了什麼？")
+],
+disaster:[
+S("quake","地震","趴下掩護穩住、疏散集合、家庭防災卡","趴下掩護穩住|疏散路線|集合點|避難包".split("|"),
+["地震搖晃時：趴下、掩護、穩住，保護頭頸，遠離玻璃與高櫃。","搖晃停止後戴安全帽、穿鞋，沿疏散路線到空曠集合點清點人數。","平時準備避難包與家庭防災卡，約好集合點與聯絡方式。"],
+[["地震搖晃時第一時間應該？",["跑到陽台","趴下、掩護、穩住","搭電梯下樓"],1],
+["地震後疏散到集合點，應該？",["跑回教室拿書包","清點人數聽老師指示","自己先回家"],1],
+["避難包不適合放？",["水與乾糧","大型電動玩具","手電筒與哨子"],1]],
+[["地震時躲在堅固桌下抓住桌腳能保護頭部。",true],["地震來時要先收拾貴重物品再避難。",false]],
+"上課時突然地震，同學很害怕一直哭。你會做哪三個動作？你會跟他說什麼？",
+"畫出你的緊急避難包，標出 6 樣物品名稱。",
+"提醒：國家防災日演練要認真參加；災後不信謠言，以氣象署與消防署訊息為準。",
+"影片中的三步驟是什麼？教室裡哪裡最適合掩護？"),
+S("flood","水災","颱風豪雨、淹水避難、不涉水、不去海邊溪邊","颱風豪雨|淹水避難|不涉水|垂直避難".split("|"),
+["颱風豪雨前：注意氣象訊息、清理排水、固定易飛物，低窪地區提早撤離。","淹水時不涉水、不去地下道與溪邊海邊，往高處或避難收容處所移動。","不觸摸斷落電線、不進入淹水地下室，聽從地方政府撤離指示。"],
+[["路上淹水看不清路面，應該？",["涉水走過去","改道避開，不涉水探路","騎車衝過去"],1],
+["颱風天可以去海邊觀浪嗎？",["可以，很刺激","不可以，瘋狗浪很危險","只要不下水就好"],1],
+["低窪地區接到撤離通知，應該？",["等水淹進來再走","提早撤離到安全處所","去地下室躲"],1]],
+[["淹水地下室可以進去拿東西。",false],["清理水溝能降低淹水風險。",true]],
+"豪雨讓學校附近道路積水，放學路線被封閉。你會怎麼跟老師與家人聯絡、選擇安全路線？",
+"畫出你家附近的安全路線：避開地下道與低窪處，標出高處集合點。",
+"提醒：淹水警戒與撤離以地方政府公告為準；緊急狀況打 119。",
+"影片／文章中，颱風前要做哪些準備？哪三件事不要做？"),
+S("fire","火災","防火、用電安全、火場逃生與 119","人離火熄|住警器|關門擋煙|119".split("|"),
+["防火：人離火熄、不玩火柴打火機、延長線不超載，家中裝住警器。","火災時不搭電梯、不躲浴室；濃煙中低姿勢、關門擋煙、開窗求救。","逃出後打 119，不再返回火場拿東西。"],
+[["火災逃生錯誤的做法是？",["走樓梯不搭電梯","躲進浴室等救援","關門擋煙開窗求救"],1],
+["火災求救電話是？",["110","119","113"],1],
+["下列哪個是防火好習慣？",["人離火熄","延長線插滿電器","在床上玩打火機"],0]],
+[["為了拿心愛玩具可以再跑回火場。",false],["住警器能在火災初期發出警報。",true]],
+"半夜廚房冒煙，家人叫你起床逃生。你會帶什麼、不帶什麼？你家集合點在哪裡？",
+"畫出你家的逃生路線與集合點，標出住警器位置。",
+"提醒：定期檢查住警器電池；火災先逃生再報案。",
+"影片中火場最危險的是什麼？逃生要注意哪三件事？")
+],
+traffic:[
+S("moto_ped","機車 × 行人","機車轉彎、巷口死角、行人停等與舉手通過","巷口死角|機車轉彎|退後三步|舉手通過".split("|"),
+["巷口與轉角有視線死角，機車可能突然出現；行人要停、看、聽再走。","過馬路退後三步停等，左看右看再左看，舉手讓駕駛看見你。","坐機車要戴合格安全帽並扣好，不站立、不亂動。"],
+[["經過巷口時，行人應該？",["直接衝過去","停下來左右看，確認沒機車再走","低頭滑手機"],1],
+["等過馬路時站在哪裡最安全？",["馬路中間","退後三步在人行道停等","斑馬線最前面"],1],
+["坐機車正確做法是？",["不戴安全帽比較涼","戴合格安全帽並扣好","站起來看風景"],1]],
+[["機車聲音小，所以不用看就可以過馬路。",false],["舉手過馬路能讓駕駛更容易看到你。",true]],
+"放學經過巷口，一輛機車正要轉彎，你正要過馬路。你會停在哪裡、怎麼做？",
+"畫出巷口死角與你停等的位置，標出機車來向。",
+"提醒：穿越路口不滑手機、不追逐；秒數不足等下一次綠燈。",
+"影片中行人與機車駕駛各要注意什麼？"),
+S("car_ped","汽車 × 行人","路口停讓、內輪差、鬼探頭、乘車安全","路口停讓|大車內輪差|鬼探頭|安全帶".split("|"),
+["汽車轉彎與大型車有內輪差與死角，行人要離大車遠一點。","不在停車格之間或公車後方突然衝出（鬼探頭），先停看再走。","坐汽車坐後座、繫安全帶或使用安全座椅；下車看後方來車。"],
+[["大型公車要轉彎，你應該？",["貼著公車旁邊過","離遠一點，等它轉完再走","從前面快速跑過"],1],
+["下列哪個是鬼探頭危險行為？",["走斑馬線","從停好的車之間突然衝出馬路","等綠燈再走"],1],
+["坐汽車最安全的是？",["前座不繫安全帶","後座繫安全帶／安全座椅","站起來看風景"],1]],
+[["綠燈亮了就可以低頭滑手機過馬路。",false],["穿亮色衣服能讓駕駛更容易看到你。",true]],
+"媽媽在馬路對面揮手叫你，你很想跑過去。你應該怎麼做才安全？",
+"畫出路口斑馬線、紅綠燈與你停等的位置，標出轉彎車方向。",
+"提醒：路口慢看停、行人優先；駕駛要停讓，行人也要專心快速通過。",
+"影片中為什麼車要停讓行人？行人要做什麼配合？"),
+S("bike_ped","自行車 × 行人","人車共道禮讓、行穿線牽車、車鈴與速度","禮讓行人|行穿線牽車|人車共道|減速按鈴".split("|"),
+["自行車是慢車，在人車共道要禮讓行人、減速，不可橫衝直撞。","行人穿越道上不能騎車，要下車牽車通過。","上路前檢查煞車、車鈴、車燈與反光，戴好安全帽。"],
+[["騎車遇到行人穿越道，應該？",["騎過去就好","下車牽車通過並禮讓行人","按鈴叫行人讓開"],1],
+["在人車共道騎車，正確做法是？",["騎很快","減速禮讓行人","併排聊天"],1],
+["騎車前要檢查什麼？",["煞車、車鈴、車燈","音樂播放器","零食"],0]],
+[["自行車可以在人行道上任意騎乘。",false],["夜間騎車穿亮色或反光衣物更安全。",true]],
+"你騎車經過校門口，很多低年級同學正在走路。你會怎麼騎才安全？",
+"畫出人車共道上自行車禮讓行人的畫面。",
+"提醒：行進間不使用手機；褲管與鞋帶要收好避免捲入車輪。",
+"影片中自行車遇到行人時做了什麼？為什麼要牽車？"),
+S("bike_vehicle","自行車 × 汽機車","慢車道、兩段式左轉、安全距離、遠離大車","慢車道靠右|兩段式左轉|安全距離|轉彎手勢".split("|"),
+["自行車騎慢車道靠右，不併排、不逆向，與前車保持安全距離。","左轉依規定兩段式左轉；變換方向先打手勢、擺頭看後方來車。","遠離大型車死角與內輪差，不與汽機車爭道競駛。"],
+[["自行車左轉遇到兩段式標誌，應該？",["直接左轉","進入待轉區兩段式左轉","逆向騎過去"],1],
+["變換車道前要先？",["突然轉彎","打轉彎手勢並擺頭看後方來車","加速衝過去"],1],
+["跟大貨車併行時，應該？",["貼著騎比較快","保持距離，遠離死角","從內側超車"],1]],
+[["自行車可以併排騎乘聊天。",false],["戴合格安全帽能保護頭部。",true]],
+"你騎車到大路口要左轉，後方有機車、前方有公車。你會怎麼完成左轉？寫出步驟。",
+"畫出兩段式左轉的路線圖，標出待轉區。",
+"提醒：微型電動二輪車要戴安全帽、不可載人、遵守號誌；未達年齡不可騎乘機車。",
+"影片中兩段式左轉怎麼做？安全距離要保持多少？")
+]
+};
+/* 資源：kind video/article。primary＝唯一計入的細項（每筆只計一次，不跨細項重複計數）；
+   subs＝相關細項，含 primary 以外者顯示為「延伸共用・不計入本細項數量」。
+   2026-12-12 修復：移除入口頁／課程介紹／播放清單／公告列表，22 細項各以獨立連結補到影片 3–5 部＋文章 3–5 篇，低／中／高年級皆有素材。 */
+function R(kind,title,theme,subs,source,grades,meta,desc,url,tags,primary){
+return {kind:kind,title:title,theme:theme,subs:subs,source:source,grades:grades,meta:meta,desc:desc,url:url,tags:tags,primary:primary||subs[0]};
+}
+var RESOURCES=[
+/* 性平事件 */
+R("video","私密性影像外流 — 真的不是我們的錯","gender",["exploit", "assault"],"教育部防治數位性別暴力系列",["high"],"短片","破除責備被害者迷思，引導同理、截圖存證與求助。","https://www.youtube.com/watch?v=vpQnCv_3r48",["同理", "存證", "不責備被害者"],"assault"),
+R("video","我是身體的主人 EP3《春春的秘密》｜兒童性教育影集","gender",["assault", "harass"],"兒童性教育影集（學校性平宣導教材）",["low", "mid"],"7:53","用故事談身體界線、秘密與求助：不舒服的秘密要告訴可信任的大人，低中年級適齡。","https://youtu.be/vT4x3xQD89I",["身體自主", "秘密", "求助"],"assault"),
+R("video","身體我最大 — 認識身體界線與自我保護","gender",["assault", "harass"],"學校性平宣導教材（三年級指定影片）",["mid", "high"],"13:43","認識隱私部位與身體自主權，練習說不與求助，適合中年級性侵害防治課程。","https://youtu.be/3JRDd8348pg",["身體界線", "自我保護"],"assault"),
+R("video","性侵害防治教育宣導 — 高年級篇","gender",["assault"],"高雄市鳳山區瑞興國小性侵害防治教育課程",["high"],"宣導影片","依高年級程度談自我保護、求助管道與法律保護，播放前請老師先預覽。","https://www.youtube.com/embed/aFP72MyMjdY",["性侵害防治", "求助"],"assault"),
+R("article","兩情相悅，也可能構成性侵害（未滿 16 歲法律保護）","gender",["assault"],"衛生福利部保護服務司",["high"],"官方文章","說明與未滿 16 歲發生性行為的刑事責任與求助管道，高年級老師備課用。","https://dep.mohw.gov.tw/DOPS/cp-1318-22929-105.html",["性侵害", "刑法227", "113"],"assault"),
+R("article","如何在校園實施兒童自我保護預防教育（勵馨）","gender",["assault"],"和英出版社・勵馨基金會",["low", "mid", "high"],"教師備課文章","隱私部位、好壞碰觸、好壞祕密與求助暗號的教學整理；文中舊電話已過時，請改用 113。","https://www.heryin.com.tw/msg_detail.php?id=68",["自我保護", "勵馨", "求助"],"assault"),
+R("article","網路誘拐步步逼近，如何守護孩子？【獨立特派員】","gender",["assault"],"公視新聞網 PNN",["mid", "high"],"新聞文章","假扮同齡者建立信任、索取影像再勒索的誘拐手法，與國小中高年級情境卡牌教材；老師帶讀。","https://news.pts.org.tw/article/837441",["網路誘拐", "公視新聞網", "求助"],"assault"),
+R("video","學生自我保護篇 — 不拍、不傳、要求助（五不四要）","gender",["exploit", "harass"],"臺南市教育局・教育部性平教材",["mid", "high"],"短片","遇到索取私密照時記住五不四要，步驟清楚，可直接接學習單情境題。","https://youtu.be/Q7IEO63Bwok",["五不四要", "私密照", "求助"],"exploit"),
+R("video","未經同意散布私密影像篇 — 防治數位性別暴力","gender",["exploit"],"臺南市教育局・教育部性平教材",["mid", "high"],"短片","沒經過同意就轉傳照片會傷害別人也可能觸法，適合談網路尊重。","https://youtu.be/ecfo1yV3o3s",["數位性別暴力", "散布影像"],"exploit"),
+R("video","拍私密照給別人不是建立關係的籌碼｜兒少性剝削防治","gender",["exploit"],"教育部兒少性剝削防制宣導",["high"],"2:16","短而有力，適合高年級晨光時間播放後立刻討論。","https://www.youtube.com/watch?v=0naHq-RlfrA",["性剝削", "私密照"],"exploit"),
+R("video","iWIN 兒少私密照防治宣導影片（公主的照片等短片）","gender",["exploit"],"iWIN 網路內容防護機構",["mid", "high"],"約 10 分鐘（可分段）","國教署性剝削教案指定影片：要求私密照、照片外流與求助，建議分段播放討論。","https://www.youtube.com/watch?v=dEvgRAVu3Eo&t=286s",["iWIN", "私密照", "網路交友"],"exploit"),
+R("video","我是身體的主人 EP1《積木王國大冒險》｜兒童性教育影集","gender",["exploit", "assault"],"兒童性教育影集（學校性平宣導教材）",["low", "mid"],"12:38","一年級指定影片：先建立身體自主與不隨便拍、傳身體照片的觀念，是性剝削防治的前置課程。","https://youtu.be/674-R1s37FY",["身體自主", "不拍不傳", "低年級"],"exploit"),
+R("article","校園兒童及少年性剝削防治教育教案示例（國小組）","gender",["exploit"],"教育部國民及學前教育署",["mid", "high"],"教案 PDF","5–6 年級教案：青春不交易、隱私不傳佈，含討論題與學習評量單。","https://www.cyps.hlc.edu.tw/modules/tad_uploader/index.php?op=dlfile&cfsn=527&cat_sn=113&fn=校園兒童及少年性剝削防治教育教案示例(國小組).pdf",["教案", "性剝削", "國教署"],"exploit"),
+R("article","面對性私密影像危機，我可以怎麼辦？","gender",["exploit", "harass"],"學校整理・引用 iWIN 與衛福部資源",["mid", "high"],"整理文章 PDF","性影像四法、蒐證注意事項與 iWIN／私 ME 等下架與陪伴資源。","https://www.hpsh.tp.edu.tw/uploads/1692869350262EDrhhkd9.pdf",["私密影像", "iWIN", "蒐證"],"exploit"),
+R("article","照片不只是照片 — 不拍、不傳、要求助（1–4 年級親師導引）","gender",["exploit"],"教育部兒少性剝削及校園復仇式色情防治宣導方案",["low", "mid"],"親師導引 PDF","專為 1–4 年級設計：影像外流途徑、五不四要與求助資源，低年級老師備課首選。","https://family.tc.edu.tw/data/school_paper/371216_2.pdf",["五不四要", "私密照", "低年級"],"exploit"),
+R("video","我是身體的主人 — 熱情的蹦蹦｜兒童性教育影集","gender",["harass", "assault"],"兒童性教育影集（學校性平宣導教材）",["low", "mid"],"約 5 分鐘","認識身體界線與說「不」的權利，低年級也聽得懂，適合性騷擾與身體自主入門。","https://www.youtube.com/watch?v=j_9XPJcgMMY",["身體自主", "界線", "自我保護"],"harass"),
+R("video","揭露深偽技術詐騙新手法 — 保護自己，勇敢求助","gender",["exploit", "harass"],"教育部防治數位性別暴力系列",["high"],"短片","結合 AI 深偽與詐騙時事，可延伸媒體識讀。","https://www.youtube.com/watch?v=kvl7fhvH9Q4",["深偽", "詐騙", "媒體識讀"],"harass"),
+R("video","友善校園 — 網路旅程・不留傷痕","gender",["harass"],"教育部友善校園宣導",["low", "mid"],"動畫短片","提醒不公開電話、住址等個資，語氣溫和適合低中年級。","https://www.youtube.com/watch?v=EUajgcH7Sb0",["網路安全", "個資"],"harass"),
+R("article","113 保護專線介紹（性侵害、性騷擾、兒少保護）","gender",["harass", "assault", "exploit"],"衛生福利部保護服務司",["low", "mid", "high"],"官方文章","24 小時免付費專線服務內容與求助方式，老師備課與家長溝通必備。","https://dep.mohw.gov.tw/DOPS/cp-1183-6499-105.html",["113", "求助", "衛福部"],"harass"),
+R("article","校園性侵害、性騷擾及性霸凌事件處理與通報說明","gender",["harass", "assault"],"基隆市友善校園・性平法整理",["mid", "high"],"說明 PDF","性侵害／性騷擾／性霸凌定義、24 小時校安與社政通報流程，生教組長行政備課用。","https://friendly.kl.edu.tw/index/file/130/%E5%9F%BA%E9%9A%86%E5%B8%82%E6%A0%A1%E5%9C%92%E6%80%A7%E4%BE%B5%E5%AE%B3%E6%80%A7%E9%A8%B7%E6%93%BE%E5%8F%8A%E6%80%A7%E9%9C%B8%E5%87%8C%E4%BA%8B%E4%BB%B6%E5%9B%9E%E8%A6%86%E5%A1%AB%E5%A0%B1%E7%B3%BB%E7%B5%B1%E8%AA%AA%E6%98%8E.pdf",["通報", "性平法", "定義"],"harass"),
+R("article","認識身體紅綠燈 — 身體界線與自我保護（衛福部）","gender",["harass"],"衛生福利部保護服務司",["low", "mid"],"官方新聞稿","紅燈區任何人不可碰、黃燈區須經同意：用身體紅綠燈教低中年級認識界線，拒絕、逃跑、求助。","https://mohw.gov.tw/cp-5273-72050-1.html",["身體紅綠燈", "界線", "衛福部"],"harass"),
+/* 2026-12-13 依使用者提供的教育部性別平等教育全球資訊網「教案影音資源－校園篇」新增：
+   只收錄該站標示「兒童」類的短片（我是好主人 4 支、解謎兒少性剝削 5 集），逐支驗證 YouTube 連結可開啟；
+   中學／大學類、教師篇與 48–61 分鐘的成人訓練長片（兒童及少年性剝削 01–04、我怕黃叔叔）不收錄。
+   同日掃描行政院性別平等會「中央、地方政府自製性平教材」113／114 年各部會與縣市清單：
+   國小向教材多標示無提供檔案，其餘為成人 CEDAW 訓練、幼兒園手冊或性別刻板繪本書單，無符合三細項且連結可查核者，故未新增。 */
+R("video","我是好主人《嘟嘟生氣了》— 兒童性侵害防治宣導影片","gender",["assault", "harass"],"衛生福利部監製・教育部性別平等教育全球資訊網（兒童類）",["low", "mid"],"約 2 分鐘","用狗狗嘟嘟的故事認識生氣情緒與身體界線：不喜歡的碰觸可以說不，並告訴可信任的大人求助。","https://www.youtube.com/watch?v=qYlIInDnfAY",["身體界線", "情緒", "求助"],"assault"),
+R("video","我是好主人《我不喜歡你碰我》— 兒童性侵害防治宣導影片","gender",["assault", "harass"],"衛生福利部監製・教育部性別平等教育全球資訊網（兒童類）",["low", "mid"],"約 4 分鐘","練習清楚說出「我不喜歡你碰我」：身體是自己的，不舒服的碰觸要拒絕、離開並求助，低中年級適齡。","https://www.youtube.com/watch?v=MrUd5YI2sd0",["身體自主", "說不", "求助"],"assault"),
+R("video","我是好主人《什麼是危險？》— 兒童性侵害防治宣導影片","gender",["assault"],"衛生福利部監製・教育部性別平等教育全球資訊網（兒童類）",["low", "mid"],"約 7 分鐘","分辨危險情境與安全大人：感覺不對勁時離開現場、找可信任的大人，必要時撥 113 求助。","https://www.youtube.com/watch?v=V7vRczJKr8w",["危險情境", "自我保護", "113"],"assault"),
+R("video","我是好主人《不是你的錯》— 兒童性侵害防治宣導影片","gender",["assault"],"衛生福利部監製・教育部性別平等教育全球資訊網（兒童類）",["low", "mid"],"約 5 分鐘","發生不舒服的身體接觸不是孩子的錯：不責備被害者，陪伴並勇敢告訴大人求助。","https://www.youtube.com/watch?v=LBr8H0q3XyU",["不責備被害者", "同理", "求助"],"assault"),
+R("video","解謎兒少性剝削 第二集《拜金惹的禍》","gender",["exploit"],"衛生福利部提供・教育部性別平等教育全球資訊網（兒童類）",["mid", "high"],"約 8 分鐘","金錢與禮物誘惑背後的性剝削陷阱：不拍、不傳私密影像，遇到索取要截圖存證並求助；播放前請老師先預覽。","https://www.youtube.com/watch?v=ZgINxE6NQww",["金錢誘惑", "私密照", "求助"],"exploit"),
+R("video","解謎兒少性剝削 第三集《罪在你身上》","gender",["exploit", "assault"],"衛生福利部提供・教育部性別平等教育全球資訊網（兒童類）",["mid", "high"],"約 7 分鐘","破除責備被害者的迷思：做錯的是索取與散布影像的人，談同理陪伴與法律責任；播放前請老師先預覽。","https://www.youtube.com/watch?v=V7Aj7AtmVs0",["不責備被害者", "同理", "法律責任"],"exploit"),
+R("video","解謎兒少性剝削 第四集《小波去哪兒》","gender",["exploit"],"衛生福利部提供・教育部性別平等教育全球資訊網（兒童類）",["mid", "high"],"約 7 分鐘","以小波的去向為懸念，辨識兒少性剝削的風險徵兆與求助管道（113）；播放前請老師先預覽。","https://www.youtube.com/watch?v=IiasGlYsN_s",["風險辨識", "113", "求助"],"exploit"),
+R("video","解謎兒少性剝削 第五集《工作很難找》","gender",["exploit"],"衛生福利部提供・教育部性別平等教育全球資訊網（兒童類）",["high"],"約 5 分鐘","求職打工情境中的性剝削陷阱：高薪輕鬆的工作邀約要提高警覺，遇到可疑要求先求助；高年級播放前請老師先預覽。","https://www.youtube.com/watch?v=R2RHpRstlgo",["求職陷阱", "性剝削", "求助"],"exploit"),
+R("video","解謎兒少性剝削 第六集《鄉民的正義》","gender",["exploit", "harass"],"衛生福利部提供・教育部性別平等教育全球資訊網（兒童類）",["high"],"約 5 分鐘","網路公審與轉傳影像造成的二次傷害：不轉傳、不留言攻擊，用媒體識讀與同理代替鄉民正義；播放前請老師先預覽。","https://www.youtube.com/watch?v=Y42VNgk-mCQ",["網路公審", "媒體識讀", "不責備被害者"],"exploit"),
+/* 霸凌事件 */
+R("video","四防齊心・校園安心 — 防制校園霸凌《濾鏡之外》","bullying",["cyber", "relational"],"教育部國民及學前教育署",["mid", "high"],"完整版動畫","從社群濾鏡談網路形象與霸凌，貼近高年級網路生活。","https://youtu.be/hQhLE5hahqg",["網路霸凌", "四防齊心", "社群"],"cyber"),
+R("video","預防網路霸凌 — 旁觀還是發聲？","bullying",["cyber"],"教育部預防網路霸凌系列短片",["mid", "high"],"3:17","三分鐘丟出旁觀者抉擇，討論張力強。","https://www.youtube.com/watch?v=mWM5gMuHzQY",["網路霸凌", "旁觀者"],"cyber"),
+R("video","教育部反霸凌宣導卡通 — 防制網路誹謗篇《網路黑白講》","bullying",["cyber", "verbal"],"教育部反霸凌宣導卡通系列（CIRN 教學影音）",["low", "mid", "high"],"2:21","短卡通談在網路上亂說話、散播不實訊息的傷害，低年級也能看懂網路言語界線。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=2283",["網路霸凌", "誹謗", "卡通"],"cyber"),
+R("article","媒體素養課程破解假訊息 — 從 3C 停看聽到小心 AI 假影片","bullying",["cyber"],"中央社・教育部中小學媒體素養教育推廣計畫",["mid", "high"],"新聞文章","低年級 3C 停看聽、中年級破解假訊息、高年級辨識 AI 假影片與散布假訊息的法律問題，適合網路霸凌的媒體識讀延伸。","https://www.cna.com.tw/news/ahel/202510200217.aspx",["媒體素養", "假訊息", "AI假影片"],"cyber"),
+R("article","反霸凌｜父母如何陪伴孩子面對網路霸凌","bullying",["cyber"],"兒福聯盟親子百寶箱",["mid", "high"],"專題文章","匿名與快速擴散讓傷害不停歇：觀察徵兆與陪伴五步驟，老師備課首選。","https://www.children.org.tw/publication_research/treasure_chest/3237",["網路霸凌", "兒福聯盟", "陪伴"],"cyber"),
+R("article","放學了，霸凌卻沒有下線——你的孩子，還好嗎？","bullying",["cyber"],"兒福聯盟",["mid", "high"],"專題文章","群組訊息與公開羞辱的真實情境與調查數據；含自傷意念統計，僅限老師帶讀。","https://www.children.org.tw/news/news_detail/3468",["網路霸凌", "兒福聯盟", "老師帶讀"],"cyber"),
+R("video","反霸凌偶動畫 第一集《只是好玩而已？》","bullying",["physical", "verbal"],"教育部 2022 反霸凌偶動畫系列",["low", "mid", "high"],"4:52","點出「只是好玩」也可能造成傷害，全年級適合的霸凌定義入門片。","https://www.youtube.com/watch?v=fC5sFg5J4e0",["只是好玩", "偶動畫", "1953"],"physical"),
+R("video","反霸凌偶動畫 第四集《霸凌處理 SOP》","bullying",["physical", "verbal", "relational", "cyber", "retaliatory"],"教育部 2022 反霸凌偶動畫系列",["mid", "high"],"6:24","通報與處理流程故事化，中高年級看完知道正確步驟。","https://www.youtube.com/watch?v=tPN3VLFbmXM",["SOP", "通報", "流程"],"physical"),
+R("video","教育部反霸凌宣導卡通《錢！拿來》（恐嚇勒索篇）","bullying",["physical", "verbal"],"教育部反霸凌宣導卡通系列",["mid", "high"],"卡通短片","恐嚇勒索情境清楚，可延伸法律責任。","https://www.youtube.com/watch?v=M5mVRv9BBoE",["勒索", "恐嚇", "法治"],"physical"),
+R("article","校園霸凌知多少？家長手冊 2.0（五類霸凌定義）","bullying",["physical", "verbal", "relational", "cyber", "retaliatory"],"教育部委託・國立臺北大學橄欖枝中心",["low", "mid", "high"],"官方手冊 PDF","肢體、言語、關係、網路、反擊五類定義與舉例、徵兆與處理，家長溝通首選。","https://www.smps.hc.edu.tw/uploads/1676971546315w6v1ICJX.pdf",["家長手冊", "五類霸凌", "教育部"],"physical"),
+R("article","什麼是霸凌？孩子如被霸凌，家長應如何處理？","bullying",["physical", "verbal", "relational", "cyber", "retaliatory"],"新北市政府警察局永和分局常見問答",["mid", "high"],"官方問答文章","霸凌成立條件與形式分類，適合老師快速備課與回覆家長。","https://www.yonghe.police.ntpc.gov.tw/fp-421-1996-15.html",["定義", "家長", "警察局"],"physical"),
+R("article","霸凌事件怎麼面對？孩子、家長、老師可以怎麼做","bullying",["physical"],"兒福聯盟",["mid", "high"],"專題文章","六種霸凌類型、自保四步驟、1953 申訴與親師溝通整理，適合肢體霸凌事件後的帶讀與家長溝通。","https://www.children.org.tw/news/news_detail/bullying",["兒福聯盟", "1953", "自保"],"physical"),
+R("video","四防齊心・校園安心 — 防制校園霸凌《舞力挺》","bullying",["relational", "verbal"],"教育部國民及學前教育署",["low", "mid", "high"],"完整版動畫","用舞蹈與同儕支持帶出反霸凌行動，氣氛正向。","https://youtu.be/ocEkfgV_R48",["同儕支持", "四防齊心"],"relational"),
+R("video","教育部反霸凌宣導卡通《嫉妒與勇氣》","bullying",["relational", "verbal"],"教育部反霸凌宣導卡通系列",["low", "mid"],"卡通短片","從嫉妒情緒談起，適合低中年級先辨識情緒再談行為。","https://www.youtube.com/watch?v=pHwRqc_4G4M",["嫉妒", "情緒", "卡通"],"relational"),
+R("video","教師進行反霸凌宣導 — 關係霸凌","bullying",["relational"],"學校課程計畫引用之宣導影片",["mid", "high"],"宣導影片","專談排擠孤立的關係霸凌，適合搭配家長手冊分類講解；播放前請先預覽。","https://www.youtube.com/watch?v=72u2vnbCKo",["關係霸凌", "排擠"],"relational"),
+R("article","孩子說「分組時沒人要我」，該怎麼辦？","bullying",["relational"],"兒福聯盟",["mid", "high"],"專題文章","從分組被排擠談社交焦慮與陪伴方法，並區分人際摩擦與刻意孤立的關係霸凌。","https://www.children.org.tw/news/news_detail/3518",["排擠", "分組", "兒福聯盟"],"relational"),
+R("article","反霸凌｜孩子遇到霸凌怎麼辦？爸媽陪伴五步驟","bullying",["relational"],"兒福聯盟親子百寶箱",["low", "mid", "high"],"專題文章","「我們都不要跟你好了」：眼耳心腦口五步驟陪被排擠的孩子，不說忍一忍、不要回擊。","https://www.children.org.tw/publication_research/treasure_chest/3097",["排擠", "陪伴", "兒福聯盟"],"relational"),
+R("article","反霸凌｜好書分享《負評戰爭》","bullying",["relational"],"兒福聯盟親子百寶箱",["mid", "high"],"好書分享文章","匿名負評、謠言與旁觀者猶豫：用小說看見關係霸凌如何運作，老師導讀用。","https://www.children.org.tw/publication_research/treasure_chest/3239",["謠言", "好書", "兒福聯盟"],"relational"),
+R("video","反霸凌偶動畫 第二集《勇敢站出來》","bullying",["physical", "verbal", "relational", "retaliatory"],"教育部 2022 反霸凌偶動畫系列",["low", "mid", "high"],"3:41","旁觀者如何安全站出來、告訴師長。","https://www.youtube.com/watch?v=T8n9OaQVOok",["旁觀者", "勇敢", "求助"],"retaliatory"),
+R("video","反霸凌偶動畫 第三集《你，並不孤單》","bullying",["relational", "retaliatory"],"教育部 2022 反霸凌偶動畫系列",["mid", "high"],"5:25","陪被霸凌孩子看見支持力量，帶出 1953 專線。","https://www.youtube.com/watch?v=iaKuXJNjgC8",["1953", "同理", "求助"],"retaliatory"),
+R("video","支持的力量 — 林郁婷談旁觀者正義（教育部反霸凌宣導）","bullying",["retaliatory"],"教育部・反霸凌公益大使林郁婷",["low", "mid", "high"],"宣導影片","「你不必力氣大，只要願意站出來」：旁觀者在安全情況下伸出援手、通知師長。","https://www.youtube.com/embed/9R9_lVIxpqI?rel=0",["旁觀者", "林郁婷", "1953"],"retaliatory"),
+R("article","校園修復式正義 — 凡事有商量，復和有希望（成果與微電影）","bullying",["retaliatory", "physical", "relational"],"臺南市政府教育局・教育部國教署委辦",["mid", "high"],"官方文章","修復式正義不是只要求道歉，而是讓學生理解自己造成的傷害、反思行為後果、彌補並修復關係，適合挑戰反思的申論延伸。","https://www.tainan.gov.tw/News_Content.aspx?n=16907&s=7556311",["修復式正義", "反思", "關係修復"],"retaliatory"),
+R("article","修復式正義運用於校園霸凌之淺見（國小教師實務）","bullying",["retaliatory"],"教育部防制校園霸凌專區",["mid", "high"],"實務文章 PDF","國小教師第一手修復式會議經驗：讓受害、加害與旁觀者都說出感受；老師備課用。","https://bully.moe.edu.tw/uploads/file/20231121/655c640cd4fa7.pdf",["修復式正義", "教育部", "備課"],"retaliatory"),
+R("article","反霸凌｜好書分享《一個沒有霸凌的教室》","bullying",["retaliatory"],"兒福聯盟親子百寶箱",["mid", "high"],"好書分享文章","「旁觀者也是加害者嗎？」不跟著嘲笑、私下關心、向大人求助的安全幫助方式。","https://www.children.org.tw/publication_research/treasure_chest/3236",["旁觀者", "好書", "兒福聯盟"],"retaliatory"),
+R("video","預防網路霸凌 — 開玩笑還是傷害？","bullying",["cyber", "verbal"],"教育部預防網路霸凌系列短片",["mid", "high"],"3:10","用留言情境分辨玩笑與傷害界線。","https://www.youtube.com/watch?v=j-bdAJ_rAKA",["網路霸凌", "開玩笑", "界線"],"verbal"),
+R("video","教育部反霸凌樂舞劇《朋友，咱鬥陣》— 1953 專線","bullying",["verbal", "physical"],"教育部反霸凌宣導",["low", "mid"],"動畫影片","用歌舞記住 1953，低年級跟著唱就記得求助電話。","https://www.youtube.com/watch?v=dnr4BIyJXow",["1953", "樂舞劇"],"verbal"),
+R("video","品德教育 — 如果你是他：同理心","bullying",["relational", "verbal"],"國家教育研究院・CIRN 教學影音網",["mid", "high"],"16:08 教學片","將心比心、設身處地為他人著想的價值澄清教學片，適合關係霸凌與言語霸凌的換位思考討論。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=952",["同理心", "換位思考", "品德教育"],"verbal"),
+R("article","面對情緒，不要暴力 — 社會情緒學習 SEL 動畫（9 部）","bullying",["verbal", "retaliatory", "relational"],"臺南市政府教育局社會情緒學習方案",["low", "mid", "high"],"官方文章（含影片連結）","依低、中、高年段設計的情緒管理動畫：先理解自己的情緒，才能理解他人，適合申論反思前的暖身。","https://www.tainan.gov.tw/News_Content.aspx?n=16907&s=8708410",["SEL", "情緒", "同理"],"verbal"),
+R("article","反霸凌｜如何與孩子聊霸凌？","bullying",["verbal"],"兒福聯盟親子百寶箱",["mid", "high"],"專題文章","以「被取不喜歡的綽號」為主例，談怎麼開啟對話、不急著貼標籤。","https://www.children.org.tw/publication_research/treasure_chest/3226",["綽號", "兒福聯盟", "對話"],"verbal"),
+R("article","反霸凌｜孩子在校園被霸凌怎麼辦？親師溝通原則","bullying",["verbal"],"兒福聯盟親子百寶箱",["mid", "high"],"專題文章","比中指、取不雅綽號就是言語霸凌：用 5W1H 具體描述事件，讓老師成為守護夥伴。","https://www.children.org.tw/publication_research/treasure_chest/3225",["言語霸凌", "親師溝通", "兒福聯盟"],"verbal"),
+/* 國小法律專區 */
+R("video","只是開玩笑竟然變被告 — 嘲笑也是霸凌嗎？","law",["bully_law", "profanity"],"校園法治／霸凌法律單元",["high"],"9:10","從開玩笑談法律責任，高年級最有感。","https://www.youtube.com/watch?v=N9gRRTeueP0",["被告", "霸凌", "責任"],"bully_law"),
+R("video","超級法律王第三季第十集 — 國小霸凌篇（傷害、強制、公然侮辱）","law",["bully_law", "fight", "profanity"],"中視・教育部 CIRN 教學影音網",["mid", "high"],"47:31（可分段）","謝震武律師帶國小生討論霸凌涉及的傷害、強制、公然侮辱與誹謗責任，建議分段播放。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=2809",["霸凌法律", "傷害", "公然侮辱"],"bully_law"),
+R("video","超級法律王第五集 — 霸凌（國小篇：言語與關係霸凌的責任）","law",["bully_law", "profanity"],"中視・教育部 CIRN 教學影音網",["mid", "high"],"48:09（可分段）","討論國小言語與關係霸凌行為及應負的法律責任，含公然侮辱觀念。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=2811",["言語霸凌", "法律責任", "公然侮辱"],"bully_law"),
+R("article","校園霸凌行為應負哪些法律責任？（行政、民事、刑事整理）","law",["bully_law", "fight"],"高雄市中正高工防制校園霸凌專區",["mid", "high"],"學校宣導文章","傷害、恐嚇、侮辱、誹謗等霸凌行為的法律責任整理，老師備課與家長溝通查核用。","https://www.ccvs.kh.edu.tw/p/412-1000-1056.php?Lang=zh-tw",["霸凌法律", "傷害", "恐嚇"],"bully_law"),
+R("article","校園霸凌防制宣導 — 勇敢說出來，學校陪你一起處理","law",["bully_law"],"桃園市復興區三光國小反霸凌專區",["low", "mid", "high"],"學校宣導文章","國小版霸凌定義、樣態與求助管道（導師、學務處、1953），低年級老師可直接帶讀。","https://www.skes.tyc.edu.tw/modules/tadnews/index.php?ncsn=26",["1953", "求助", "霸凌定義"],"bully_law"),
+R("article","為什麼網路霸凌的心理創傷比傳統霸凌大得多？（含法律責任）","law",["bully_law"],"關鍵評論網 The News Lens",["high"],"專題文章","恐嚇、公然侮辱、誹謗的刑責與父母連帶賠償、通報義務一次整理。","https://www.thenewslens.com/article/124980",["霸凌法律", "關鍵評論網", "公然侮辱"],"bully_law"),
+R("video","適性輔導列車第 9 班次 — 邁入成功，賓茂料理小當家（小亞的故事）","law",["truancy", "dropout"],"教育部・愛學網（國教署適性輔導列車）",["mid", "high"],"微電影","曾中輟的小亞在成功班找到料理興趣、回到原班：復學輔導與找到自信的真實故事，老師先預覽。","https://stv.naer.edu.tw/watch/305598",["中輟", "復學", "適性輔導"],"dropout"),
+R("video","適性輔導列車第 7 班次 — 青春印記・我在化仁的日子","law",["dropout"],"教育部愛學網",["high"],"12:58","中輟之虞的孩子在中途班依興趣選課、辦成果展，從「我不行」到敢說夢想；老師先預覽。","https://stv.naer.edu.tw/watch/304649",["中輟", "中途班", "復學"],"dropout"),
+R("video","適性輔導列車第 12 班次 — 陪伴・傾聽・飛揚未來（雲林國中）","law",["dropout"],"教育部愛學網",["high"],"微電影","因人際與課業壓力逃學的學生經家訪與中途班回校，學校達成零中輟；老師先預覽。","https://stv.naer.edu.tw/watch/257267",["中輟", "零中輟", "復學"],"dropout"),
+R("article","中輟生預防追蹤與復學輔導工作原則（修正令）","law",["dropout", "truancy"],"行政院公報・教育部國教署",["mid", "high"],"官方公報文章","中輟預防、追蹤與復學輔導補助原則，行政備課查核用。","https://gazette.nat.gov.tw/egFront/detail.do?metaid=115932&log=detailLog",["中輟", "復學輔導", "國教署"],"dropout"),
+R("article","撕下「陣頭小孩＝壞囝仔」的標籤 — 九天如何輔導中輟少年回學校","law",["dropout", "truancy"],"關鍵評論網 The News Lens",["high"],"專題文章","九天民俗技藝團輔導曾中輟、學校適應不良的孩子，堅持學員至少大學畢業；高年級討論標籤與復學，老師先預覽。","https://www.thenewslens.com/feature/pat-ka-tsiong/50028",["中輟", "復學", "關鍵評論網"],"dropout"),
+R("article","屏首創家園學園結合，中輟生夢想續航（飛夢林學園）","law",["dropout"],"公視新聞網 PNN",["high"],"新聞文章","把安置家園與學園結合，原本中輟的學生考取證照、找到升學方向。","https://news.pts.org.tw/article/327066",["中輟", "飛夢林", "公視新聞網"],"dropout"),
+R("article","兒童權利公約易讀版第 3 冊 — 兒童有教育權","law",["dropout"],"衛生福利部・中華民國身心障礙聯盟",["low", "mid", "high"],"易讀版手冊 PDF","政府要幫有困難的兒童公平上學：低年級也能讀的受教育權利說明。","https://ws.tycg.gov.tw/Download.ashx?u=LzAwMS9VcGxvYWQvOTIvcmVsZmlsZS8xMjE0NC8xNjIyMTA2LzlhZWFiZDIyLWQzN2EtNDI2NC04ZWYwLTY2Y2MzMTM1MzBmNC5wZGY%3D&n=MDMtQ1JD5bu25Ly45YaKLeesrDPmnKwt6Zu75a2Q5qqUMjAyNTEyMTUucGRm",["CRC", "教育權", "易讀版"],"dropout"),
+R("video","SEL 社會情緒學習《與人發生爭執》三種選擇","law",["fight"],"SEL 社會情緒學習系列",["mid", "high"],"約 6 分鐘","走廊被撞到時回推、記仇或冷靜釐清的不同結局，含情緒降溫與傷害責任；播放前請先預覽。","https://www.youtube.com/watch?v=AGRIG_UhT1g",["打架", "情緒", "SEL"],"fight"),
+R("video","品德教育《正義這條路》— 理直氣和，不衝動衝突","law",["fight"],"國家教育研究院・CIRN 教學影音網",["low", "mid", "high"],"11:58","衝動的智伶學會理直氣和：有理也要好好說，不用衝突解決問題，全年級適用。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=284&c_id=5756&fid=12868",["衝突處理", "理直氣和", "品德教育"],"fight"),
+R("video","水果冰淇淋（我們不吵架系列）— 和好的方法","law",["fight"],"教育部・教育雲（疫起線上看）",["low", "mid"],"教學影片","低年級劇情式教學：吵架後有哪些和好的方法、可以說哪些話，先學修復再談規則。","https://market.cloud.edu.tw/resources/video/1828103",["和好", "吵架", "低年級"],"fight"),
+R("article","當學生在課堂上暴走：先冷靜，其次懲處，最後才是輔導","law",["fight"],"關鍵評論網 The News Lens",["high"],"專題文章","一生氣就想打同學的阿強：冷靜區、5–10 分鐘降溫與關係連結的做法。","https://www.thenewslens.com/article/199747",["衝突降溫", "關鍵評論網", "冷靜區"],"fight"),
+R("article","處理校園霸凌衝突，引進「修復式正義」","law",["fight"],"自由時報",["mid", "high"],"新聞文章","小五生潑砂丟石頭打架，經修復式會談說出心情、同理對方後和解。","https://news.ltn.com.tw/news/local/paper/945057",["修復式正義", "打架", "和解"],"fight"),
+R("article","好好處理每次衝突，成為孩子寶貴的學習過程（蘇明進）","law",["fight"],"udn 女子漾・親子天下",["mid", "high"],"專欄文章","衝突不是只分對錯：班級經營中陪孩子練習說出感受、修復關係。","https://woman.udn.com/woman/story/123165/7912748?from=udn-referralnews_ch4087artbottom",["衝突處理", "親子天下", "修復"],"fight"),
+R("video","兒童權利公約 CRC 宣導動畫第 6 集 — 誰都不可以傷害兒童","law",["gender_law"],"衛生福利部社會及家庭署 CRC 宣導動畫",["low", "mid", "high"],"動畫短片","從權利角度認識身體保護與求助：誰都不可以傷害兒童，低年級性平法律入門。","https://www.youtube.com/watch?v=xd9qU7gYXmQ",["CRC", "身體保護", "求助"],"gender_law"),
+R("video","性騷擾法律定義、罰則與應對","law",["gender_law"],"學校性平及防制霸凌宣導影片清單",["mid", "high"],"1:20","一分多鐘講清性騷擾的法律定義與應對方式，適合高年級快速建立法治觀念。","https://youtu.be/wHQC-s2Zb6Q",["性騷擾", "法律定義", "應對"],"gender_law"),
+R("video","校園性別事件調查處理教學影片 — 行為人心理輔導及性平教育階段","law",["gender_law"],"教育部性別平等教育全球資訊網",["high"],"約 10 分鐘","教育部製作：校園性別事件處理程序與行為人輔導、性平教育，生教組長與高年級老師備課用。","https://www.youtube.com/watch?v=aiIk5hUviN0",["性平法", "調查處理", "通報"],"gender_law"),
+R("video","跟蹤騷擾防治法情境劇 — 辨識、界線與求助","law",["gender_law"],"臺南市政府教育局",["high"],"7 分鐘","情境劇辨識跟蹤騷擾樣態、人際界線與法律責任，適合高年級性平週宣導，播放前先預覽。","https://www.youtube.com/watch?v=0XnUmyPI9HA",["跟蹤騷擾", "界線", "法律責任"],"gender_law"),
+R("article","校園性別事件，教師該知道的事——從性別平等教育法談起","law",["gender_law"],"師友雙月刊",["mid", "high"],"教師專文","知悉疑似事件 24 小時內通報、保密與迴避、調查處置：生教組長行政備課。","https://www.ttbf.org.tw/index.php?inter=newMonthly&id=224&did=1571",["性平法", "通報", "教師"],"gender_law"),
+R("article","性平三法修正 — 一文了解被害人申訴與保護新措施","law",["gender_law"],"公視新聞網 PNN",["high"],"新聞文章","校園適用性平法、向性平會通報，及被害人扶助與隱私保護新制；老師帶讀。","https://news.pts.org.tw/article/646823",["性平三法", "公視新聞網", "通報"],"gender_law"),
+R("article","國中小開學友善校園週，宣導防範私密照外流","law",["gender_law"],"中央社 CNA",["mid", "high"],"新聞文章","拒絕兒少性剝削：不拍、不傳、不留、要求助，散布可申訴下架、打 113。","https://www.cna.com.tw/news/ahel/202408300109.aspx",["性剝削", "中央社", "113"],"gender_law"),
+R("video","阿貴 — 不說髒話（上）","law",["profanity"],"阿貴動畫經典作品",["low", "mid"],"動畫短片","台灣經典動畫談小孩子不能說髒話，低中年級接受度高；播放前請先預覽內容。","https://www.youtube.com/watch?v=XDGyUNsblPk",["髒話", "阿貴", "動畫"],"profanity"),
+R("video","只是開玩笑有這麼嚴重嗎？歧視性言論","law",["bully_law", "profanity"],"教育部防制校園霸凌宣導影片",["mid", "high"],"2:37","短片分辨玩笑與歧視性言論的界線，適合接髒話與言語霸凌的法律討論。","https://www.youtube.com/watch?v=f8cz7GIPgV8",["歧視言論", "開玩笑", "界線"],"profanity"),
+R("video","孩子一開口就是粗話，父母該如何面對？","law",["profanity"],"GOOD TV《愛我們的家》",["high"],"談話影片","同儕粗話文化與界線建立；高年級在老師引導下看片段討論。","https://www.youtube.com/watch?v=z0GcVIIwX_g",["粗話", "好好說話"],"profanity"),
+R("article","「天啊！我的孩子說髒話！」爸媽要怎麼教？","law",["profanity"],"臺南市喜樹國小資源班轉載",["low", "mid", "high"],"親職文章","依年齡分段談髒話背後的需求與替代說法，低年級也適用。","https://web.ssps.tn.edu.tw/modules/tad_web/page.php?WebID=4&PageID=6",["髒話", "分齡", "好好說話"],"profanity"),
+R("article","孩子也可以說髒話嗎？大人該不該管？","law",["profanity"],"未來親子",["high"],"專欄文章","場合、對象與尊重：粗口為什麼傷人，怎麼訂下說話原則。","https://futureparenting.cwgv.com.tw/family/content/index/25882",["髒話", "未來親子", "尊重"],"profanity"),
+R("article","不講髒話，美國少年影響全州","law",["profanity"],"國語日報社",["mid", "high"],"新聞故事","一位少年推動不講髒話運動的故事，可直接給中高年級閱讀討論。","https://www.mdnkids.com/news/?Serial_NO=66044",["髒話", "國語日報", "行動"],"profanity"),
+R("video","超級法律王 竊盜／國小篇（不告而取就是竊盜）","law",["theft"],"中視・法務部法治教育系列",["mid", "high"],"完整版（可分段）","借手機不借就偷拿、從爸媽錢包拿錢都是竊盜觀念，校園偷竊主題首選。","https://www.youtube.com/watch?v=0W6NuKzEJDo",["竊盜", "超級法律王", "不告而取"],"theft"),
+R("video","超級法律王 國小／偷竊 3th_EP12","law",["theft"],"中視・學校法治課程引用",["mid", "high"],"完整版（可分段）","國小偷竊行為與法律責任，適合中高年級分段播放討論。","https://www.youtube.com/watch?v=NWTeyQYs3D0",["偷竊", "超級法律王"],"theft"),
+R("video","司法院兒童廉政劇場 — 武松打虎","law",["theft", "bully_law"],"司法院・紙風車劇團",["low", "mid", "high"],"劇場版（可分段）","用熟悉故事演廉潔、證據與無罪推定，寓教於樂。","https://www.youtube.com/embed/VFCqoPqSWz0",["司法院", "廉政", "證據"],"theft"),
+R("article","比爸媽堅定就有機會免於處罰，正是孩子說謊到底的原因","law",["theft"],"關鍵評論網 The News Lens",["high"],"專題文章","偷拿東西後說謊：嚴罰反而讓孩子更堅持說謊，肯定誠實比強調下場更有效。","https://www.thenewslens.com/article/103064",["誠實", "關鍵評論網", "偷竊"],"theft"),
+R("article","撿到錢包還不還，教養決定行為","law",["theft"],"國語日報社",["low", "mid", "high"],"專欄文章","皮夾歸還率實驗談拾金不昧與同理心：不可以拿不屬於我的東西。","https://mdnkids.com/content.asp?Link_String_=221200000AYTDYT",["拾金不昧", "國語日報", "誠信"],"theft"),
+R("article","兒童犯罪是否會被移送少年法院？（小五竊盜案例）","law",["theft"],"臺灣臺中地方法院",["high"],"案例解析文章","11 歲在商店竊取玩具的案例：竊盜罪、少年法院與保護處分，老師帶讀高年級。","https://tcd.judicial.gov.tw/tw/cp-3725-52434-dcfe3-211.html",["竊盜", "少年法院", "案例"],"theft"),
+R("video","適性輔導列車第 2 班次 — 鬥「陣」拚青春（阿宸的故事）","law",["truancy", "dropout"],"教育部國教署・CIRN 教學影音網",["mid", "high"],"16:58","輟學參與陣頭的阿宸被找回來，透過技藝課程找回自信：逃學、中輟與輔導介入的故事。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=1498&fid=12935",["逃學", "中輟", "復學輔導"],"truancy"),
+R("video","兒童權利公約 CRC 宣導動畫第 7 集 — 兒童有接受教育的權利","law",["truancy", "dropout"],"衛生福利部社會及家庭署 CRC 宣導動畫",["low", "mid", "high"],"動畫短片","受教育是每個孩子的權利：用動畫談為什麼要上學、遇到困難可以找誰幫忙，低年級也能懂。","https://www.youtube.com/watch?v=QokP-mu4uSI",["CRC", "受教權", "兒童權利"],"truancy"),
+R("video","適性輔導列車第 8 班次 — 我的逆轉勝（佳冬國中冠維的故事）","law",["truancy"],"教育部國教署・CIRN 教學影音網",["high"],"12:20","學習低成就的孩子透過適性課程找回自信與到校動力；原始對象國中，高年級老師帶讀。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=1511&c_id=5774&fid=12883",["適性輔導", "逆轉勝", "CIRN"],"truancy"),
+R("article","國民中小學中途輟學學生通報及復學輔導辦法","law",["truancy", "dropout"],"全國法規資料庫（教育部）",["mid", "high"],"法規文章","三日未到校列為中輟、通報與復學輔導規定，生教組長行政依據。","https://law.moj.gov.tw/LawClass/LawOldVer.aspx?pcode=H0070015&lnndate=20021209&lser=001",["中輟", "通報", "復學", "法規"],"truancy"),
+R("article","數位社交焦慮 — 害怕錯過話題而缺課的孩子","law",["truancy"],"國語日報社",["high"],"專欄文章","因 FOMO 時常缺課的個案：不想上學背後的焦慮，怎麼陪孩子面對。","https://www.mdnkids.com/content.asp?Link_String_=22A800000QOITOJ",["拒學", "焦慮", "國語日報"],"truancy"),
+R("article","青少年的拒學之籠 — 為何愈來愈多孩子選擇逃離？","law",["truancy"],"親子天下（LINE Today 刊載）",["high"],"專題文章","拒學含逃學、懼學、倦學：連續缺席三天通報中輟與三級輔導如何接住孩子。","https://today.line.me/tw/v3/article/rm25LKk",["拒學", "親子天下", "LINE Today"],"truancy"),
+/* 防災 */
+R("video","防火宣導 — 認識火災與滅火","disaster",["fire"],"內政部消防署防災知識宣導",["low", "mid", "high"],"宣導短片","火災成因與正確應變，低年級可看前半段防火觀念。","https://youtu.be/NsBNMpXLLAg",["火災", "防火", "消防署"],"fire"),
+R("video","居家安全 — 家庭防火與用電安全","disaster",["fire"],"內政部消防署防災知識宣導",["mid", "high"],"宣導短片","人離火熄、延長線安全、住警器，適合回家檢查後分享。","https://youtu.be/P1lsygZagnI",["居家安全", "用電", "住警器"],"fire"),
+R("video","消防署住宅用火災警報器宣導 — 住警器救命關鍵","disaster",["fire"],"內政部消防署",["low", "mid", "high"],"宣導短片","住警器能在火災初期偵測濃煙、爭取逃生時間，回家檢查任務的好素材。","https://www.youtube.com/watch?v=jQuPfdCS1Ww",["住警器", "防火", "消防署"],"fire"),
+R("video","滅火器操作方式 — 拉、瞄、壓、掃","disaster",["fire"],"內政部消防署防災知識宣導",["mid", "high"],"宣導短片","滅火器正確操作口訣與初期滅火安全原則，搭配校園消防演練觀看。","https://www.youtube.com/watch?v=E9BTCC1yX94",["滅火器", "火災", "消防署"],"fire"),
+R("article","內政部消防署防災知識一起學 — 火場危險、住警器與家庭逃生計畫 1216","disaster",["fire", "flood", "quake"],"內政部消防署・學校防災教育頁整理",["low", "mid", "high"],"防災知識文章","濃煙危險、住警器、家庭逃生計畫 1216 與疏散路線，老師備課與回家作業入口。","https://cgps.ylc.edu.tw/News_Content.aspx?n=54039&s=233186",["家庭逃生計畫", "住警器", "消防署"],"fire"),
+R("article","什麼是住警器？（兒童版）","disaster",["fire"],"消防署消防防災館兒童專區",["low", "mid"],"兒童防災文章","聽到警報不要怕、孩子不滅火要快逃、到安全處打 119。","https://www.tfdp.com.tw/cht/index.php?code=list&flag=detail&ids=115&article_id=1647",["住警器", "兒童版", "119"],"fire"),
+R("article","分秒必爭！不可不知的火場逃生保命關鍵","disaster",["fire"],"臺北市消防局防災教育雲",["mid", "high"],"防災教育文章","開門見煙關門待救、住警器安裝與家庭逃生計畫 1216。","https://www.disasterlearning.gov.taipei/tw/News/ugC_News_Detail.aspx?CID=6&ID=116",["火場逃生", "1216", "住警器"],"fire"),
+R("video","防颱宣導：樹懶生存指南（清理水溝、避難包、四不做）","disaster",["flood"],"土庫消防隊防颱宣導",["low", "mid", "high"],"宣導影片","災前整備、颱風四不做與消防防災 e 點通，適合水災／颱風主題。","https://www.youtube.com/watch?v=ZBaBU54zBrw",["颱風", "淹水", "避難包", "消防隊"],"flood"),
+R("video","消防署防颱宣導（精華版）— 準備、避難與淹水防範","disaster",["flood"],"內政部消防署",["low", "mid", "high"],"宣導短片","颱風前準備三天份食物飲水、清理水溝、低窪地區預防性疏散，官方精華版。","https://www.youtube.com/watch?v=k72Q_JYx6v8",["防颱", "淹水", "消防署"],"flood"),
+R("video","防颱大作戰 MV — 通水溝、堆沙包、準備避難包","disaster",["flood"],"臺北市政府消防局",["low", "mid", "high"],"宣導 MV","用歌曲記防颱步驟：通水溝、固定雜物、避免淹水堆沙包、手電筒與食物準備。","https://www.119.gov.taipei/News_Video_Content.aspx?n=9803F30A70544E29&sms=1EE2741FEAD9C7E5&s=12FE64038D427BE9",["防颱", "淹水", "避難包"],"flood"),
+R("video","雙北積淹水 — 內湖機車泡泥水、淡水最深及膝（新聞案例）","disaster",["flood"],"公視新聞網 PNN（2026-06-25）",["mid", "high"],"新聞短片","豪雨造成雙北積淹水的真實案例：為什麼不能涉水、機車泡水有多危險，老師先預覽後討論。","https://news.pts.org.tw/video/20006",["淹水", "新聞案例", "公視新聞網"],"flood"),
+R("article","收到災害警報先看哪裡？地震颱風淹水居家防護整理","disaster",["flood", "quake"],"104 職場力・防災士課程整理",["mid", "high"],"網路文章","依地震、颱風、豪雨淹水整理警報查詢順序與避難包，適合高年級延伸閱讀。","https://blog.104.com.tw/disaster-relief-volunteer-taiwan-03-alerts-home-preparedness/",["淹水", "警報", "避難包"],"flood"),
+R("article","防颱準備 — 災前、災時、災後與積淹水防範對策","disaster",["flood"],"桃園市政府・引用內政部消防署資料",["mid", "high"],"官方宣導文章","緊急避難包、低窪地區防水閘門與沙包、地下道積水不強行通過，完整防颱整理。","https://www.dst.tycg.gov.tw/News_Content.aspx?n=11839&sms=14836&s=1368018",["防颱", "淹水", "避難包"],"flood"),
+R("article","颱風篇（兒童版防災知識）","disaster",["flood"],"內政部消防署兒童版",["low", "mid", "high"],"兒童防災文章","颱風前中後怎麼做：低窪處遷往高處、配合疏散撤離、不強行通過淹水處。","https://www.nfa.gov.tw/kid/index.php?code=list&flag=detail&ids=659&article_id=1290",["颱風", "淹水", "兒童版"],"flood"),
+R("video","國家防災日 — 地震避難三步驟（校園實拍）","disaster",["quake"],"嘉義市政府消防局",["low", "mid", "high"],"宣導影片","在真實國小教室帶趴下、掩護、穩住，代入感最強。","https://www.youtube.com/watch?v=iV79Jdx_aLY",["地震", "趴下掩護穩住", "消防局"],"quake"),
+R("video","防震三部曲 — 地震來了怎麼辦","disaster",["quake"],"臺北市政府消防局",["low", "mid", "high"],"短片系列","步驟口訣化，演練前播放效果最好。","https://www.youtube.com/watch?v=JCSxOQxkqVc",["地震", "防震三部曲"],"quake"),
+R("video","教育部國家防災日地震宣導影片","disaster",["quake"],"教育部國家防災日宣導",["low", "mid", "high"],"宣導影片","全校統一播放版本，與學校演練腳本最對齊。","https://youtu.be/rR7bCJeOp18",["國家防災日", "教育部"],"quake"),
+R("video","地震防災教育暨示範演練","disaster",["quake"],"防災教育示範演練影片",["mid", "high"],"教學影片","完整疏散動線與集合點流程，演練前先看懂全貌。","https://www.youtube.com/watch?v=LOL4eb_xfks",["演練", "疏散"],"quake"),
+R("article","做好準備，地牛翻身我不怕！（兒童版）","disaster",["quake"],"中央氣象署數位科普網",["low", "mid"],"兒童科普文章","師生對話談地震成因、避難包與趴下掩護穩住，低中年級可直接讀。","https://edu.cwa.gov.tw/PopularScience/kids/ec/ec_14.html",["地震", "氣象署", "兒童版"],"quake"),
+R("article","地震來時保命三步驟","disaster",["quake"],"中央氣象署數位科普網",["mid", "high"],"科普文章","趴下、掩護、穩住的正確姿勢，及戶外、車上與行動不便者的應變。","https://pweb.cwa.gov.tw/PopularScience/ec/ec_4.html",["地震", "保命三步驟", "氣象署"],"quake"),
+R("article","近日地震頻傳，消防署呼籲：平時做好防震準備","disaster",["quake"],"內政部消防署",["mid", "high"],"官方新聞稿","家庭防災計畫、每人一個避難包、固定家具：震前準備一次整理。","https://www.nfa.gov.tw/pro/index.php?act=article&code=print&ids=1470&article_id=10534",["地震", "消防署", "避難包"],"quake"),
+/* 交通安全 */
+R("video","交通安全×妖果小學 EP13 卡打掐追擊戰（自行車安全）","traffic",["bike_ped", "bike_vehicle"],"教育部・公共電視（CIRN 教學影音）",["mid", "high"],"6:55 教學片","安全帽、行穿線禮讓、兩段式左轉、併排危險與安全車距，高年級自行車主題首選。","https://cirn.k12ea.gov.tw/Tape/videodt.aspx?v_id=6907",["妖果小學", "自行車", "兩段式左轉"],"bike_ped"),
+R("video","交通安全×妖果小學 EP11《小紅人自行車隊》","traffic",["bike_ped"],"教育部・公共電視",["low", "mid", "high"],"5:55 動畫","在人行道高速騎車、按鈴逼行人的後果：人車共道減速禮讓、不亂按鈴。","https://www.youtube.com/watch?v=V4PyYOoXOSI",["妖果小學", "禮讓行人", "自行車"],"bike_ped"),
+R("video","單車騎遇記 — 人車共道讓行人","traffic",["bike_ped"],"交通部 168 交通安全入口網",["low", "mid", "high"],"宣導短片","人車共道讓行人，不按鈴也不催促：一句話記住騎車禮讓原則。","https://www.youtube.com/watch?v=xhSIxWXhTpc",["人車共道", "禮讓", "168"],"bike_ped"),
+R("article","交通安全教育 — 兒童安全通過路口、自行車與機車守則","traffic",["moto_ped", "car_ped", "bike_ped", "bike_vehicle"],"彰化縣和東國小學務處宣導",["low", "mid", "high"],"學校宣導文章","退後三大步、左右看、舉手過馬路；自行車禮讓行人、牽車過行穿線；機車路口禮讓行人，一次整理。","https://www.hdes.chc.edu.tw/index.php/posts/289",["過路口", "自行車", "機車", "停讓"],"bike_ped"),
+R("article","自行車請勿騎乘於騎樓、人行道","traffic",["bike_ped"],"交通部 168 交通安全入口網",["mid", "high"],"官方入口網文章","自行車是慢車：人行道與騎樓的騎乘規定、人車共道禮讓行人優先。","https://168.motc.gov.tw/theme/bike/post/1906121103025",["自行車", "人行道", "168"],"bike_ped"),
+R("article","道亦有道，自行車怎麼走才有禮？","traffic",["bike_ped"],"交通部 168 交通安全入口網",["mid", "high"],"官方入口網文章","自行車路權與禮讓規則整理，老師帶讀法規重點。","https://168.motc.gov.tw/theme/bike/post/1906121101035",["自行車", "路權", "168"],"bike_ped"),
+R("video","交通安全宣導 — 世界還需要你，請先保護好自己","traffic",["bike_vehicle"],"交通部交通安全宣導",["mid", "high"],"1:17","學生視角短片，適合談自行車與微型電動二輪車安全。","https://www.youtube.com/watch?v=rCEyUnmZtsY",["自行車", "保護自己"],"bike_vehicle"),
+R("video","左轉右轉，停下來 — 自行車轉彎手勢兒歌","traffic",["bike_vehicle"],"交通部 168 交通安全入口網",["low", "mid", "high"],"宣導 MV","用兒歌記變換方向手勢與停下來確認，全年級適用。","https://www.youtube.com/watch?v=zhEafhxWeJk",["手勢", "左轉", "168"],"bike_vehicle"),
+R("video","事故一瞬間：自行車防禦駕駛篇","traffic",["bike_vehicle"],"交通部 168 交通安全入口網",["mid", "high"],"宣導影片","預測危險、保持安全距離、遠離大型車死角的防禦騎乘。","https://www.youtube.com/watch?v=ZonL8PT1yRA",["防禦駕駛", "安全距離", "168"],"bike_vehicle"),
+R("article","如何安全騎乘自行車（兩段式左轉、手勢、安全距離）","traffic",["bike_vehicle"],"交通部 168 交通安全入口網",["mid", "high"],"官方入口網文章","兩段式左轉、手勢、與前車保持 9 公尺、內輪差保持距離一次齊全。","https://168.motc.gov.tw/theme/bike/post/1906121100754",["兩段式左轉", "安全距離", "168"],"bike_vehicle"),
+R("article","交通安全宣導 — 自行車不當左轉與兩段式左轉","traffic",["bike_vehicle"],"彰化縣田頭國小",["mid", "high"],"學校宣導文章","即使無兩段式標誌也建議兩段式左轉，待轉時擺頭注意右轉車。","https://ttes.chc.edu.tw/posts/726",["兩段式左轉", "自行車", "宣導"],"bike_vehicle"),
+R("article","電動（輔助）自行車教育宣導（安全距離與兩段式左轉）","traffic",["bike_vehicle"],"花蓮縣忠孝國小",["low", "mid", "high"],"學校宣導文章","與前車保持 5 公尺、左彎兩段式、巷口減速、勿併排的條列守則。","https://www.cshps.hlc.edu.tw/modules/tadnews/index.php?nsn=2115",["安全距離", "兩段式左轉", "宣導"],"bike_vehicle"),
+R("video","行人安全形象影片 — 路口停看聽","traffic",["car_ped", "moto_ped"],"交通部公路局",["low", "mid", "high"],"宣導短片","退後三步停等、舉手過馬路，對照學習單口訣。","https://youtu.be/NVWV8Z-mMfw",["行人", "路口", "公路局"],"car_ped"),
+R("video","路口慢看停、行人優先行（3 分鐘版）","traffic",["car_ped"],"交通部道安會・公路總局",["mid", "high"],"3:00","駕駛與行人雙視角談路口禮讓。","https://youtu.be/8fPMeGkHupQ",["停讓", "行人優先"],"car_ped"),
+R("video","路口慢看停，行人優先行（110 年）","traffic",["car_ped", "moto_ped"],"交通部 168 交通安全入口網",["low", "mid", "high"],"單部宣導影片頁","汽機車行經路口暫停讓行人先行，官方宣導重點。","https://168.motc.gov.tw/theme/video/post/2102081438973",["路口", "停讓", "168"],"car_ped"),
+R("article","永順國小交通安全宣導（過馬路與自行車示範）","traffic",["car_ped", "bike_ped"],"交通部 168 交通新聞",["low", "mid"],"官方入口網文章","學童戴黃帽安全過馬路與自行車配備示範，低中年級活動參考。","https://168.motc.gov.tw/theme/news/post/2101291641707",["168", "過馬路", "自行車"],"car_ped"),
+R("article","彰化縣香田國小交通安全宣導 — 路口停讓行人優先","traffic",["moto_ped", "car_ped", "bike_vehicle"],"交通部 168 交通安全入口網",["low", "mid"],"官方入口網文章","路口停讓行人、騎機車不當低頭族、開車繫安全帶與認識交通號誌宣導紀錄。","https://168.motc.gov.tw/theme/news/post/2101061412482",["168", "停讓", "行人優先"],"car_ped"),
+R("article","兒童過馬路要小心，掌握「停看聽」","traffic",["car_ped"],"交通部 168 交通安全入口網・中央社",["low", "mid", "high"],"官方入口網文章","退後三步停等、左看右看舉手走行穿線、注意轉彎車的兒童過路口步驟。","https://168.motc.gov.tw/theme/child/post/2204042000037",["停看聽", "過馬路", "168"],"car_ped"),
+R("video","四防齊心・校園安心 — 交通安全《轉角》","traffic",["moto_ped", "car_ped"],"教育部國民及學前教育署",["low", "mid", "high"],"完整版動畫","路口轉角視線死角與停看聽，全年級適用。","https://youtu.be/-eB1XFn1JAg",["轉角", "死角", "四防齊心"],"moto_ped"),
+R("video","道安也超前部署！路口安全這樣做才「型」（機車篇）","traffic",["moto_ped"],"交通部 168 交通安全入口網",["mid", "high"],"單部宣導影片頁","機車路口停讓行人與左轉安全，適合機車×行人主題備課。","https://168.motc.gov.tw/theme/motorcycle/post/2012151439649",["機車", "路口", "168"],"moto_ped"),
+R("video","美好，從停讓開始 — 路口慢看停、行人停看聽","traffic",["moto_ped"],"交通部 168 交通安全入口網",["mid", "high"],"宣導影片","駕駛經路口減速左右看、停讓行人：「每一位行人都有可能是你我的親人」。","https://www.youtube.com/watch?v=t0_ye-mNMFg",["停讓行人", "機車", "168"],"moto_ped"),
+R("article","道路交通安全宣導重點（路口、汽車、自行車）彙整","traffic",["moto_ped", "car_ped", "bike_vehicle"],"花蓮縣忠孝國小・引用交通部 168 資源",["mid", "high"],"學校整理文章","路口安全、汽車勿逼車、自行車騎乘安全與 168 影片連結彙整。","https://www.cshps.hlc.edu.tw/modules/tadnews/index.php?nsn=1809",["168", "路口", "自行車"],"moto_ped"),
+R("article","彰化縣大同國小交通安全宣導 — 路口慢看停，行人優先行","traffic",["moto_ped", "car_ped", "bike_ped"],"交通部 168 交通安全入口網",["low", "mid"],"官方入口網文章","汽機車路口慢、看、停，行人過馬路注意事項與機車接送戴安全帽，低中年級活動參考。","https://168.motc.gov.tw/theme/news/post/2101221735384",["168", "路口", "安全帽"],"moto_ped"),
+R("article","「不停讓行人」最高罰 6 千 — 破解停讓五大困惑","traffic",["moto_ped", "car_ped"],"公視新聞網 PNN（2023-06-30 更新）",["mid", "high"],"新聞文章","汽機車停讓行人的取締基準、三公尺距離與常見迷思，適合高年級用法規與新聞討論路口安全。","https://news.pts.org.tw/article/641854",["停讓行人", "法規", "公視新聞網"],"moto_ped")
+];
+
+/* 申論題庫：每個細項三個難度。basic 說感受與做法、advanced 分析與換位、challenge 反思自己與提出行動 */
+var ESSAYS={
+harass:{basic:"如果有人對你說了讓你不舒服的話，或碰了你不想被碰的地方，你的心情會怎樣？你會用哪一句話說「不要」，又會告訴哪一位大人？",
+advanced:"同學說：「我只是開玩笑，你幹嘛這麼認真？」請分析：為什麼「開玩笑」不能決定別人有沒有受傷？如果你是旁邊看到的人，你會怎麼幫忙，又不讓事情變得更糟？",
+challenge:"回想你自己：你曾經說過或做過讓別人不舒服、但當時覺得「只是好玩」的事嗎？（不用寫出人名）如果重來一次，你會怎麼做？請寫下你想修復關係的一句話，以及你以後判斷「能不能這樣開玩笑」的原則。"},
+exploit:{basic:"網友說要送你遊戲點數，請你傳一張私密照。你會怎麼拒絕？請寫下你的拒絕句，並寫出你要告訴誰、要先做什麼保留證據。",
+advanced:"有人說：「是她自己願意拍的，照片被傳出去是她自己的問題。」你同意嗎？請從「誰做了傷害別人的事」的角度分析，並說明為什麼我們不應該責備被害者、應該怎麼做才真的幫到他。",
+challenge:"假設班上有人私下轉傳同學的照片，大家都在看、都在笑。如果你不看、不傳，可能會被說「不合群」。請寫下你的決定與理由，並設計一個全班都能做到的約定，讓這種事以後不再發生。"},
+assault:{basic:"畫出或寫下你的「安全大人地圖」：三位你可以求助的大人是誰？如果有人做了讓你害怕的身體接觸又叫你保密，你會先告訴誰？為什麼保密的要求反而更要說出來？",
+advanced:"朋友偷偷告訴你他遇到讓他很害怕的事，拜託你不要告訴任何人。請分析「幫朋友保密」和「找大人保護他」之間的兩難，你會怎麼做？怎麼說才能讓朋友覺得被支持、不是被背叛？",
+challenge:"為什麼法律要特別保護未滿 16 歲的孩子，就算孩子說「我同意」也不能讓侵害變合法？請用你自己的話說明，並寫下：如果班上有人用這件事開玩笑或散播謠言，你會如何制止並保護當事人。"},
+physical:{basic:"被同學推倒或搶走東西時，你的身體和心情會有什麼感覺？你會先做哪三件事保護自己？為什麼「打回去」不是好方法？",
+advanced:"阿寶每天被推擠，大家都說「他們只是在玩」。請分析：偶爾的衝突和肢體霸凌有什麼不同？旁觀者圍觀、錄影、跟著笑，會讓事情變成怎樣？",
+challenge:"回想你自己生氣時，有沒有推過、打過或搶過別人的東西？當時你真正想要的是什麼？請寫下你下次生氣時可以替代動手的三種方法，以及你願意怎麼修復曾經傷害過的關係。"},
+verbal:{basic:"聽到難聽綽號或嘲笑的話，心裡會有什麼感覺？請寫一句你希望別人對你說的話，和一句你會對被嘲笑同學說的鼓勵話。",
+advanced:"「只是取個綽號而已，又沒有打他。」請分析言語為什麼也會造成長期的傷害，並舉例說明：同樣一句話，怎麼說會傷人、怎麼說能表達意見又不傷人？",
+challenge:"回想你自己：你曾經跟著大家一起笑過某個同學、叫過別人綽號嗎？當時你為什麼跟著做？如果那個同學現在就坐在你面前，你會對他說什麼？你以後要怎麼判斷一句話能不能說出口？"},
+relational:{basic:"如果全班都不跟你玩、吃飯時沒人坐你旁邊，你會有什麼感覺？你希望同學怎麼做？如果你看到有人被孤單留下來，你會怎麼邀請他？",
+advanced:"小團體說：「誰跟轉學生玩，就不是我們的朋友。」請分析這種話為什麼是一種控制和傷害。如果你想跟轉學生玩又怕被排擠，你會怎麼決定？你的理由是什麼？",
+challenge:"回想班上的人際關係：有沒有人常常被排除在外，而你選擇了沉默？請誠實寫下你沉默的原因，並提出一個你這週就能做到的行動，讓班上少一個被孤立的人。你覺得「真正的朋友」應該是什麼樣子？"},
+cyber:{basic:"在群組看到同學被留言攻擊或醜照被轉傳，你會怎麼做？請寫下三個行動（例如不按讚、截圖、告訴老師），並說明為什麼「只是按個讚」也會傷人。",
+advanced:"有人說：「網路上用匿名帳號罵人，查不到、刪掉就沒事。」請分析這句話錯在哪裡：網路發言會留下什麼紀錄？對被罵的人，傷害為什麼比當面罵更難消失？",
+challenge:"回想你自己的網路使用：你曾經轉傳過、按讚過或留言過可能傷人的內容嗎？請寫下你以後發文、轉傳、按讚前的檢查原則（至少三條），並設計一句提醒全班的標語，說明你為什麼這樣寫。"},
+retaliatory:{basic:"長期被欺負的人，心裡累積了什麼感覺？他去欺負更小的人，心情真的會變好嗎？你會建議他用什麼方法把委屈說出來？",
+advanced:"阿哲被嘲笑很久，開始推低年級同學出氣。請分析這個「霸凌循環」是怎麼形成的：誰需要被幫助、誰需要負責？大人介入時，應該同時做哪兩件事？",
+challenge:"回想你自己受委屈或生氣時，有沒有把氣出在無辜的人身上（弟弟妹妹、同學、家人）？請誠實寫下那次的經過和你現在的想法，並寫下你願意做的修復行動。你覺得「被傷害過」能不能成為傷害別人的理由？為什麼？"},
+theft:{basic:"撿到 100 元又沒人看到，你很想買貼紙。你會怎麼做？請寫下你的決定和理由，並說明「不告而取」是什麼意思。",
+advanced:"同學說：「我只是借他的手機玩一下，又沒有要偷，幹嘛這麼嚴重？」請分析「借」和「偷」的界線在哪裡：如果東西弄壞或不見了，責任在誰身上？",
+challenge:"回想你自己：你曾經未經同意拿過別人的東西（家人的錢、同學的文具）嗎？當時你怎麼說服自己「沒關係」？請寫下你現在的看法，以及如果再遇到很想要的東西、又沒錢買時，你會用什麼正當的方法得到它。"},
+truancy:{basic:"你喜歡學校的哪個地方、哪一堂課或哪一位朋友？如果有一天你不想上學，你會告訴誰、說出什麼原因，而不是自己躲起來？",
+advanced:"小明因為數學跟不上，越來越不想上學。請分析「逃學」為什麼不能解決問題，反而讓問題變大。如果你是他的朋友或老師，你會用什麼方法幫他重新喜歡上學？",
+challenge:"回想你自己不想上學或想翹課的時候：真正的原因是什麼（課業、人際、家庭、身體）？請誠實寫下來，並提出你需要的幫助——你希望大人怎麼幫你，而不是只責備你？如果班上有人常缺席，你會怎麼關心他？"},
+dropout:{basic:"復學回來的同學，第一天回到教室，心裡可能會有什麼感覺？你會怎麼歡迎他、幫他跟上進度？寫下一句你會對他說的話。",
+advanced:"有人說：「中輟的學生就是不愛讀書的壞學生。」請分析這句話為什麼不公平：一個孩子長期沒來上學，背後可能有哪些困難？學校通報和輔導，是在懲罰他還是在保護他？",
+challenge:"受教育是每個孩子的權利。請想一想：如果你的家庭遇到困難、你必須很久不能上學，你希望學校和同學為你做什麼？再寫下：你能為班上常缺席的同學做的一件具體小事是什麼？你為什麼願意做？"},
+gender_law:{basic:"113 是什麼專線？什麼情況下可以打？如果你知道同學遇到性騷擾，你會陪他告訴誰？為什麼不能把他的事到處跟別人說？",
+advanced:"請比較「性騷擾」「性侵害」「性剝削」有什麼不同，並說明：為什麼學校知道後要在 24 小時內通報，而不是等事情「確定了」再說？通報是在保護誰？",
+challenge:"朋友被傳私密照威脅，拜託你保密。你如何在「尊重他的隱私」和「找大人保護他」之間做決定？請寫下你的判斷原則，並想一想：法律和通報制度存在的原因，是懲罰還是保護？你的看法是什麼？"},
+bully_law:{basic:"恐嚇同學交出零用錢、在網路上公開罵人、散播謠言，這些行為分別可能觸犯什麼法律？請選一個說明它為什麼不只是「開玩笑」。",
+advanced:"有人在匿名版留言攻擊轉學生，說「查不到啦」。請分析：匿名為什麼不能免責？截圖存證為什麼重要？如果你是被攻擊的人，你會用什麼步驟保護自己？",
+challenge:"「未滿 14 歲不用負刑事責任，所以做什麼都沒關係。」請分析這句話的錯誤：不用負刑責，是否代表不用負責？學校、家長和少年事件處理程序會怎麼做？你認為「負責」應該包含哪些行動（道歉、賠償、修復）？"},
+fight:{basic:"生氣到快要動手時，你的身體有什麼感覺？請寫下三個讓自己降溫的方法，並畫出或寫出你的「情緒溫度計」：到幾度時你就要離開現場找老師？",
+advanced:"走廊被撞到，對方大小聲。回推、記仇、冷靜釐清，三種選擇各會帶來什麼結局？請分析「先動手」和「還手」為什麼都要負責，並說明旁觀者起鬨會造成什麼後果。",
+challenge:"回想你自己和別人衝突、甚至動手的經驗：當時你真正想要的是什麼（面子、道歉、被尊重）？如果重來一次，你會用什麼話表達？請寫下你願意做的修復行動，以及你對「道歉是不是認輸」的看法。"},
+profanity:{basic:"聽到髒話時你有什麼感覺？請把三句髒話改寫成「好好說話」的版本：生氣、失望、被誤會時，各可以怎麼說？",
+advanced:"打球輸了，同學罵髒話又怪隊友。請分析髒話為什麼會讓衝突升級、甚至可能構成公然侮辱。如果你是隊長，你會怎麼勸他換句話說，又不讓他覺得被羞辱？",
+challenge:"回想你自己：你說髒話通常是什麼時候、跟誰學的？說出口的當下你得到什麼、失去了什麼？請寫下你對「說髒話很酷／很成熟」的看法，並訂下你自己的說話原則。"},
+quake:{basic:"地震搖晃時要做哪三個動作？請寫下「趴下、掩護、穩住」各要怎麼做，並寫出你教室裡最適合掩護的位置在哪裡。",
+advanced:"地震後疏散到集合點，有同學想跑回教室拿書包和手機。請分析為什麼不可以，並說明清點人數、聽老師指示為什麼重要。如果餘震又來，你會怎麼做？",
+challenge:"請檢查你家的防災準備：避難包裡有什麼、家人約好的集合點在哪裡、聯絡方式是什麼？寫下你發現的不足，並提出你這週要和家人一起完成的一件防災行動。你覺得防災演練認真做，真的有用嗎？為什麼？"},
+flood:{basic:"颱風豪雨時，哪三件事絕對不要做（例如去海邊觀浪、涉水過馬路）？請寫下來並說明原因，再寫出你家附近淹水時可以往哪個高處移動。",
+advanced:"路上積水看不清路面，爸爸說「騎過去就好」。請分析涉水為什麼危險：水面下可能藏著什麼？如果你是乘客，你會怎麼勸駕駛改道？",
+challenge:"氣候變遷讓豪雨越來越強。請想一想你住的地方：哪裡最容易淹水、誰最需要被提醒或協助（老人、低窪住戶）？寫下你能做的一件小事（清理水溝、提醒家人、準備避難包），並說明你為什麼覺得這件事重要。"},
+fire:{basic:"火災時為什麼不能搭電梯、不能躲進浴室？請寫下正確的逃生步驟，並寫出你家的集合點和火災求救電話。",
+advanced:"半夜廚房冒煙，你只能帶一樣東西逃生，你會帶什麼、不帶什麼？請分析火場中最危險的是火還是煙，並說明「關門擋煙、開窗求救」的道理。",
+challenge:"請檢查你家：有沒有裝住警器、延長線有沒有插滿、廚房有沒有做到人離火熄？寫下你發現的危險和你建議家人改善的方法。你覺得「我家不會發生火災」這種想法危險在哪裡？"},
+moto_ped:{basic:"經過巷口時，為什麼要先停下來左右看？請寫下過馬路的正確步驟（停等位置、看的方向、舉手），並說明機車為什麼容易在巷口突然出現。",
+advanced:"放學時你急著回家，巷口沒聽到機車聲音就想直接跑過去。請分析「沒聽到聲音」為什麼不代表安全，並說明退後三步停等、舉手通過各有什麼作用。",
+challenge:"回想你自己過馬路的習慣：你曾經低頭滑手機、追逐打鬧或搶快衝過馬路嗎？請誠實寫下一次最危險的經驗，並訂下你自己的過馬路原則。你覺得行人和機車駕駛，誰應該負更多注意責任？為什麼？"},
+car_ped:{basic:"什麼是「鬼探頭」？為什麼不能從停好的車之間突然衝出馬路？請寫下你過馬路時會先停在哪裡、看什麼。",
+advanced:"大型公車要轉彎，你站在旁邊等過馬路。請分析「內輪差」為什麼危險、你應該站在哪裡才安全。再想一想：綠燈亮了，為什麼還是要左右看？",
+challenge:"回想你搭車和過馬路的習慣：你有沒有繫安全帶、下車前看後方來車？請寫下你曾經忽略的安全細節和改善方法。你認為「路口停讓行人」是駕駛的責任，行人又應該負什麼責任？"},
+bike_ped:{basic:"騎自行車遇到行人穿越道時要怎麼做？在人車共道上，騎車的人為什麼要禮讓走路的人？請寫下騎車前要檢查的三樣東西。",
+advanced:"校門口很多低年級同學在走路，你騎車經過。請分析你應該用什麼速度、什麼路線通過，並說明「按鈴叫行人讓開」為什麼不禮貌也不安全。",
+challenge:"回想你自己騎車的經驗：你曾經在人行道上騎很快、或不牽車過斑馬線嗎？請誠實寫下，並訂下你的騎車禮讓原則。你覺得自行車騎士和行人，誰是比較弱勢的用路人？這會影響誰該先讓嗎？"},
+bike_vehicle:{basic:"自行車要左轉、遇到兩段式左轉標誌時，正確步驟是什麼？請依序寫下來，並寫出變換車道前要做的兩個動作。",
+advanced:"你騎車到大路口要左轉，後方有機車、前方有公車。請分析你會怎麼完成左轉才安全：待轉區在哪裡、要保持多少安全距離、為什麼要遠離大車的死角？",
+challenge:"回想你自己騎車上路的經驗：你曾經併排騎車、逆向、或不戴安全帽嗎？請誠實寫下原因，並訂下你的安全騎乘原則。你認為國小生騎自行車上路，應該先具備哪些能力才安全？"}
+};
+var DIFFS={
+basic:{name:"基礎理解",lv:"入門",desc:"認識觀念、辨識對錯。申論以寫出感受與正確做法為主，附句型鷹架。",essayCount:1,time:"約 15–20 分鐘"},
+advanced:{name:"進階思考",lv:"進階",desc:"分析原因與後果、換位思考。申論需要舉例並說明理由。",essayCount:2,time:"約 25–35 分鐘"},
+challenge:{name:"挑戰反思",lv:"挑戰",desc:"反思自己的行為、面對價值兩難、提出修復與行動方案。申論最有份量。",essayCount:2,time:"約 35–45 分鐘"}
+};
+var TYPES={
+concept:{name:"觀念小教室",desc:"先讀重點與求助提醒"},
+watch:{name:"素材觀後／閱讀題",desc:"對照挑選的影片與文章作答"},
+choice:{name:"選擇題",desc:"3 題，圈選正確答案"},
+tf:{name:"是非題",desc:"2 題，判斷對錯"},
+scenario:{name:"情境想一想",desc:"短情境，寫出你的行動"},
+essay:{name:"申論題（反思寫作）",desc:"依難度出題：感受、換位、反思自己與行動方案"},
+draw:{name:"畫一畫／心得",desc:"低年級或課後延伸"}
+};
+var THINK_LIST=["觀念認識","同理換位","行動求助","法治判斷","媒體識讀","情緒反思","反思修復","安全行動"];
+var state={page:1,theme:"gender",sub:"harass",band:"mid",grade:3,diff:"advanced",
+types:{concept:true,watch:true,choice:true,tf:true,scenario:true,essay:true,draw:false},
+seed:0,showAnswers:false,mobilePane:"sheet",trayOpen:false,previewId:null};
+var pick={scope:"sub",kind:"all",level:"all",think:"all",bandFit:true,keyword:""};
+var selected=new Set();
+RESOURCES.forEach(function(r,i){r._id=i;});
+function curSub(){var arr=SUBS[state.theme];for(var i=0;i<arr.length;i++)if(arr[i].id===state.sub)return arr[i];return arr[0];}
+function subName(theme,id){var arr=SUBS[theme]||[];for(var i=0;i<arr.length;i++)if(arr[i].id===id)return arr[i].name;return id;}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]});}
+/* 素材難度與思考方向分類（挑選輔助標籤） */
+function levelOf(r){
+var t=r.title+r.meta;
+if(/法規|辦法|通報說明|教案|手冊|公報|課程計畫|處理與通報/.test(t))return "challenge";
+if(r.grades.length===1&&r.grades[0]==="high")return "challenge";
+if(r.grades.indexOf("low")>=0&&r.grades.indexOf("high")<0)return "basic";
+if(r.grades.indexOf("low")>=0)return "basic";
+return "advanced";
+}
+function thinkOf(r){
+var hay=r.title+" "+r.desc+" "+r.tags.join(" ");
+var out=[];
+function has(re){return re.test(hay);}
+if(has(/修復|反思|承擔|彌補|復和|道歉|原諒/))out.push("反思修復");
+if(has(/同理|旁觀|陪伴|不責備|換位|孤單|支持/))out.push("同理換位");
+if(has(/私密|網路|深偽|媒體|假訊息|留言|個資|轉傳|AI/))out.push("媒體識讀");
+if(has(/法律|法規|責任|被告|竊盜|恐嚇|侮辱|誹謗|刑法|性剝削防制|權利|CRC/))out.push("法治判斷");
+if(has(/情緒|嫉妒|髒話|爭執|SEL|生氣|衝突|暴力/))out.push("情緒反思");
+if(has(/113|1953|119|110|求助|通報|SOP|專線|存證|檢舉/))out.push("行動求助");
+if(has(/地震|颱風|淹水|火災|防火|避難|演練|路口|行人|自行車|機車|安全帽|停讓|過馬路/))out.push("安全行動");
+if(!out.length)out.push("觀念認識");
+return out.slice(0,2);
+}
+function isRecommended(r){
+var order={basic:0,advanced:1,challenge:2};
+return r.theme===state.theme&&r.subs.indexOf(state.sub)>=0&&r.grades.indexOf(state.band)>=0&&Math.abs(order[levelOf(r)]-order[state.diff])<=1;
+}
+function matchScore(r){
+var s=0;
+if(r.theme===state.theme)s+=2;
+if(r.theme===state.theme&&r.primary===state.sub)s+=6;else if(r.subs.indexOf(state.sub)>=0&&r.theme===state.theme)s+=3;
+if(r.grades.indexOf(state.band)>=0)s+=2;
+if(levelOf(r)===state.diff)s+=2;
+return s;
+}
+function defaultSelect(){
+selected.clear();
+var pool=RESOURCES.filter(function(r){return r.theme===state.theme&&(r.primary===state.sub||r.subs.indexOf(state.sub)>=0);})
+.sort(function(a,b){return matchScore(b)-matchScore(a);});
+var v=pool.filter(function(r){return r.kind==="video";})[0];
+var a=pool.filter(function(r){return r.kind==="article";})[0];
+if(v)selected.add(v._id);
+if(a)selected.add(a._id);
+if(!selected.size&&pool[0])selected.add(pool[0]._id);
+}
+
+/* ---------- 頂欄使用說明與第三頁「更多」選單 ---------- */
+function toggleHelp(){
+var panel=document.getElementById("helpPanel"),btn=document.getElementById("helpBtn");
+var open=panel.classList.toggle("hidden")===false;
+btn.setAttribute("aria-expanded",open);
+}
+function toggleMore(e){
+if(e)e.stopPropagation();
+var menu=document.getElementById("moreMenu"),btn=document.getElementById("moreBtn");
+var open=menu.classList.toggle("hidden")===false;
+btn.setAttribute("aria-expanded",open);
+}
+function closeMore(){
+var menu=document.getElementById("moreMenu"),btn=document.getElementById("moreBtn");
+if(menu)menu.classList.add("hidden");
+if(btn)btn.setAttribute("aria-expanded","false");
+}
+document.addEventListener("click",function(e){
+var wrap=document.querySelector(".more-wrap");
+if(wrap&&!wrap.contains(e.target))closeMore();
+});
+/* ---------- 頁面切換 ---------- */
+function goPage(n){
+state.page=n;
+document.getElementById("helpPanel").classList.add("hidden");
+document.getElementById("helpBtn").setAttribute("aria-expanded","false");
+closeMore();
+document.body.dataset.page=n;
+/* 第二、三頁直接收合大型 Banner，只留精簡步驟進度條 */
+document.body.classList.toggle("compact",n>1);
+[1,2,3].forEach(function(i){
+document.getElementById("page"+i).classList.toggle("hidden",i!==n);
+var b=document.getElementById("stepBtn"+i);
+b.classList.toggle("active",i===n);
+b.classList.toggle("done",i<n);
+if(i===n)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");
+});
+if(n===2){renderPickSummary();renderPick();}
+if(n===3){renderStudent();}
+window.scrollTo({top:0,behavior:"smooth"});
+}
+/* 第一頁往下滑動時也收合 Banner，回到頂部再展開 */
+window.addEventListener("scroll",function(){
+if(state.page>1)return;
+var y=window.scrollY||0;
+if(y>110)document.body.classList.add("compact");
+else if(y<50)document.body.classList.remove("compact");
+},{passive:true});
+/* ---------- 第一頁 ---------- */
+function buildThemeGrid(){
+var html="";
+Object.keys(THEMES).forEach(function(k){
+var t=THEMES[k];
+html+='<button class="theme-card'+(state.theme===k?" active":"")+'" data-theme="'+k+'" aria-pressed="'+(state.theme===k)+'" onclick="setTheme(\''+k+'\')"><span class="theme-icon">'+THEME_ICONS[k]+'</span><span><strong>'+t.name+(state.theme===k?' ✓':'')+'</strong><span class="theme-desc">'+t.desc+'</span></span></button>';
+});
+document.getElementById("themeGrid").innerHTML=html;
+}
+function subCounts(theme,id,band){
+var v=0,a=0,bv=0,ba=0,shared=0;
+RESOURCES.forEach(function(r){if(r.theme!==theme)return;
+if(r.primary!==id){if(r.subs.indexOf(id)>=0)shared++;return;}
+if(r.kind==="video")v++;else a++;
+if(band&&r.grades.indexOf(band)>=0){if(r.kind==="video")bv++;else ba++;}});
+return {v:v,a:a,bv:bv,ba:ba,shared:shared};
+}
+function buildSubGrid(){
+var html="";
+SUBS[state.theme].forEach(function(s){
+var c=subCounts(state.theme,s.id,state.band);
+html+='<button class="sub-card'+(state.sub===s.id?" active":"")+'" onclick="setSub(\''+s.id+'\')"><strong>'+s.name+'</strong><span>'+s.desc+'</span><span class="focus">'+s.focus.map(function(f){return "<i>"+f+"</i>"}).join("")+'</span><span>本細項獨立素材：影片 '+c.v+' 部・文章 '+c.a+' 篇（'+BAND_SHORT[state.band]+'影片 '+c.bv+'・文章 '+c.ba+'）'+(c.shared?'；另有延伸共用 '+c.shared+' 筆不計入':'')+'</span>'+(state.sub===s.id?'<span class="sel-mark">✓ 已選這個細項</span>':'')+'</button>';
+});
+document.getElementById("subGrid").innerHTML=html;
+}
+function buildDiffGrid(){
+var html="";
+Object.keys(DIFFS).forEach(function(k){
+var d=DIFFS[k];
+html+='<button class="diff-card'+(state.diff===k?" active":"")+'" aria-pressed="'+(state.diff===k)+'" data-diff="'+k+'" onclick="setDiff(\''+k+'\')"><strong>'+d.name+(state.diff===k?' ✓ 已選':'')+'<span class="lv">素材難度：'+d.lv+'</span></strong><span class="diff-desc">'+d.desc+'</span></button>';
+});
+document.getElementById("diffGrid").innerHTML=html;
+}
+function buildTypeGrid(){
+var html="";
+Object.keys(TYPES).forEach(function(k){
+var t=TYPES[k],on=state.types[k];
+html+='<label class="type-card'+(on?" on":"")+(k==="essay"?" essay":"")+'"><input type="checkbox" '+(on?"checked":"")+' onchange="toggleType(\''+k+'\',this.checked)"><span><strong>'+t.name+'</strong><span>'+t.desc+'</span></span></label>';
+});
+document.getElementById("typeGrid").innerHTML=html;
+}
+function setTheme(t){state.theme=t;state.sub=SUBS[t][0].id;buildThemeGrid();buildSubGrid();defaultSelect();renderSummary();}
+function setSub(id){state.sub=id;buildSubGrid();defaultSelect();renderSummary();}
+function setBand(b){state.band=b;document.querySelectorAll("#bandPills .pill").forEach(function(p){p.classList.toggle("active",p.dataset.band===b)});state.grade=b==="low"?2:(b==="mid"?3:5);document.getElementById("gradeSel").value=state.grade;buildSubGrid();defaultSelect();renderSummary();}
+function onGradeChange(){var g=parseInt(document.getElementById("gradeSel").value,10);state.grade=g;state.band=g<=2?"low":(g<=4?"mid":"high");document.querySelectorAll("#bandPills .pill").forEach(function(p){p.classList.toggle("active",p.dataset.band===state.band)});buildSubGrid();defaultSelect();renderSummary();}
+function setDiff(d){state.diff=d;buildDiffGrid();defaultSelect();renderSummary();}
+function toggleType(k,on){
+var count=Object.keys(state.types).filter(function(x){return state.types[x]}).length;
+if(!on&&count<=1){buildTypeGrid();var h=document.getElementById("typeHint");if(h){h.textContent="至少要保留一種大題題型，所以這一項先幫你留著。";h.classList.remove("hidden");}return;}
+state.types[k]=on;buildTypeGrid();renderSummary();
+var h2=document.getElementById("typeHint");if(h2)h2.classList.add("hidden");
+}
+function preset(theme,sub,band,diff){
+state.theme=theme;state.sub=sub;state.diff=diff;
+buildThemeGrid();buildSubGrid();buildDiffGrid();setBand(band);
+}
+function chosenTypes(){return Object.keys(TYPES).filter(function(k){return state.types[k]});}
+function renderSummary(){
+var meta=THEMES[state.theme],s=curSub(),d=DIFFS[state.diff];
+var selCount=selected.size;
+document.getElementById("summaryBox").innerHTML=
+'<h3>學習單設定總覽</h3><p class="sum-sub">確認後前往第二頁挑素材，系統已依設定預選推薦的影片與文章。</p>'
++'<div class="sum-row"><span>事件類別</span><b>'+meta.name+'</b></div>'
++'<div class="sum-row"><span>細項</span><b>'+s.name+'</b></div>'
++'<div class="sum-row"><span>年級</span><b>'+state.grade+' 年級・'+BAND_SHORT[state.band]+'</b></div>'
++'<div class="sum-row"><span>難度</span><b>'+d.name+'</b></div>'
++'<div class="sum-row"><span>申論題</span><b>'+(state.types.essay?d.essayCount+" 題（"+d.name+"）":"未選")+'</b></div>'
++'<div class="sum-row"><span>預估作答時間</span><b>'+d.time+'</b></div>'
++'<div class="sum-row"><span>已預選素材</span><b>'+selCount+' 筆（第二頁可換）</b></div>'
++'<div class="sum-tags">'+chosenTypes().map(function(k){return "<i>"+TYPES[k].name+"</i>"}).join("")+'</div>'
++'<button class="cta" onclick="goPage(2)">下一步：挑選影片與文章 →</button>'
++'<p class="hint">第二頁每張素材卡標示類型、類別與難度，<br>挑好後在頁面最下方生成學習單。</p>';
+}
+/* ---------- 第二頁 ---------- */
+function settingsChips(){
+var meta=THEMES[state.theme],s=curSub();
+return '<span class="cs-label">目前設定</span>'
++'<span class="chip theme">'+THEME_ICONS[state.theme]+meta.name+'</span>'
++'<span class="chip">'+s.name+'</span>'
++'<span class="chip">'+state.grade+' 年級・'+BAND_SHORT[state.band]+'</span>'
++'<span class="chip diff">'+DIFFS[state.diff].name+'</span>'
++chosenTypes().map(function(k){return '<span class="chip">'+TYPES[k].name+'</span>'}).join("");
+}
+function renderPickSummary(){
+document.getElementById("pickSummary").innerHTML=settingsChips()
++'<button onclick="goPage(1)">修改設定</button>';
+}
+function setScope(v){pick.scope=v;syncPickPills();renderPick();}
+function setKind(v){pick.kind=v;syncPickPills();renderPick();}
+function setLevel(v){pick.level=v;syncPickPills();renderPick();}
+function setThink(v){pick.think=v;syncPickPills();renderPick();}
+function setBandFilter(v){pick.bandFit=(v==="fit");syncPickPills();renderPick();}
+function syncPickPills(){
+document.querySelectorAll("#scopePills .pill").forEach(function(p){p.classList.toggle("active",p.dataset.scope===pick.scope)});
+document.querySelectorAll("#kindPills .pill").forEach(function(p){p.classList.toggle("active",p.dataset.kind===pick.kind)});
+document.querySelectorAll("#levelPills .pill").forEach(function(p){p.classList.toggle("active",p.dataset.level===pick.level)});
+document.querySelectorAll("#thinkPills .pill").forEach(function(p){p.classList.toggle("active",p.dataset.think===pick.think)});
+document.querySelectorAll("#bandFilterPills .pill").forEach(function(p){p.classList.toggle("active",(p.dataset.bf==="fit")===pick.bandFit)});
+}
+function buildThinkPills(){
+var html='<button class="pill active" data-think="all" onclick="setThink(\'all\')">全部方向</button>';
+THINK_LIST.forEach(function(t){html+='<button class="pill" data-think="'+t+'" onclick="setThink(\''+t+'\')">'+t+'</button>';});
+document.getElementById("thinkPills").innerHTML=html;
+}
+function filteredResources(){
+var kw=(document.getElementById("keyword").value||"").trim().toLowerCase();
+var list=RESOURCES.filter(function(r){
+if(pick.scope==="sub"&&!(r.theme===state.theme&&r.subs.indexOf(state.sub)>=0))return false;
+if(pick.scope==="theme"&&r.theme!==state.theme)return false;
+if(pick.kind!=="all"&&r.kind!==pick.kind)return false;
+if(pick.level!=="all"&&levelOf(r)!==pick.level)return false;
+if(pick.think!=="all"&&thinkOf(r).indexOf(pick.think)<0)return false;
+if(pick.bandFit&&r.grades.indexOf(state.band)<0)return false;
+if(kw){var hay=(r.title+" "+r.desc+" "+r.source+" "+r.tags.join(" ")+" "+thinkOf(r).join(" ")+" "+THEMES[r.theme].name+" "+r.subs.map(function(id){return subName(r.theme,id)}).join(" ")).toLowerCase();if(hay.indexOf(kw)<0)return false;}
+return true;
+});
+list.sort(function(a,b){return matchScore(b)-matchScore(a);});
+return list;
+}
+function resCard(r){
+var lv=levelOf(r),sel=selected.has(r._id);
+return '<article class="rcard'+(sel?" selected":"")+'"><div class="rcard-top">'
++'<span class="tag kind-'+r.kind+'">'+(r.kind==="video"?"影片":"文章")+'</span>'
++'<span class="tag theme">'+THEME_ICONS[r.theme]+THEMES[r.theme].name+'</span>'
++'<span class="tag">難度：'+DIFFS[lv].lv+'</span>'
++'</div><h3>'+escapeHtml(r.title)+'</h3>'
++'<div class="src">來源：'+escapeHtml(r.source)+(isRecommended(r)?'・<span class="reco">推薦</span>':"")+'</div>'
++'<p class="rcard-meta">計入細項：'+subName(r.theme,r.primary)+(r.subs.length>1?'（相關：'+r.subs.filter(function(id){return id!==r.primary}).map(function(id){return subName(r.theme,id)}).join('、')+'，延伸共用不重複計數）':'')
++'<br>適合：'+r.grades.map(function(g){return BAND_SHORT[g]}).join("、")
++'・思考方向：'+thinkOf(r).join("、")+'</p>'
++'<p class="desc">'+escapeHtml(r.desc)+'</p>'
++'<div class="foot"><span class="dur">'+escapeHtml(r.meta)+'</span>'
++'<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
++'<button class="open" onclick="openPreview('+r._id+')">'+(r.kind==="video"?"先看影片":"先讀文章")+'</button>'
++'<button class="pick" aria-pressed="'+sel+'" onclick="togglePick('+r._id+')">'+(sel?"✓ 已加入":"＋ 加入學習單")+'</button>'
++'</span></div></article>';
+}
+function resetPickFilters(){pick.level="all";pick.think="all";pick.kind="all";document.getElementById("keyword").value="";syncPickPills();renderPick();}
+function renderPick(){
+var list=filteredResources();
+var pool=subCounts(state.theme,state.sub,state.band);
+var poolEl=document.getElementById("poolHint");
+if(poolEl)poolEl.textContent="本細項獨立素材：影片 "+pool.v+" 部・文章 "+pool.a+" 篇（"+BAND_SHORT[state.band]+"符合年級：影片 "+pool.bv+"・文章 "+pool.ba+"）"+(pool.shared?"；另有延伸共用 "+pool.shared+" 筆（計入其他細項，不重複計數）":"")+"。";
+var nv=list.filter(function(r){return r.kind==="video"}).length;
+document.getElementById("pickCount").textContent="找到 "+list.length+" 筆素材（影片 "+nv+"・文章 "+(list.length-nv)+"）";
+document.getElementById("pickEmpty").classList.toggle("hidden",list.length>0);
+document.getElementById("resGrid").innerHTML=list.map(resCard).join("");
+renderTray();
+}
+function togglePick(id){
+if(selected.has(id))selected.delete(id);else selected.add(id);
+renderPick();
+updatePreviewPickBtn();
+}
+function selectedResources(){
+return RESOURCES.filter(function(r){return selected.has(r._id)})
+.sort(function(a,b){return (a.kind===b.kind?matchScore(b)-matchScore(a):(a.kind==="video"?-1:1));});
+}
+function toggleTray(){state.trayOpen=!state.trayOpen;renderTray();}
+function renderTray(){
+var sel=selectedResources();
+var nv=sel.filter(function(r){return r.kind==="video"}).length;
+var tray=document.getElementById("tray");
+tray.classList.toggle("open",state.trayOpen);
+tray.innerHTML=
+'<div class="tray-panel" id="trayPanel">'
++'<p>'+(sel.length?"這些素材會出現在第三頁學習單旁邊，學生可以邊看邊寫。點標籤上的 ✕ 可移除。":"還沒有挑選素材，請至少加入 1 部影片或 1 篇文章。建議 1 部影片＋1 篇文章，思考角度更完整。")+'</p>'
++(sel.length?'<div class="tray-chips">'+sel.map(function(r){return '<button onclick="togglePick('+r._id+')" title="移除這筆素材">'+(r.kind==="video"?"影片":"文章")+"｜"+escapeHtml(r.title)+" ✕</button>"}).join("")+"</div>":"")
++'</div>'
++'<div class="tray-bar">'
++'<button class="tray-toggle" onclick="toggleTray()" aria-expanded="'+state.trayOpen+'" aria-controls="trayPanel" aria-label="'+(state.trayOpen?"收合已挑選素材清單":"展開已挑選素材清單")+'">'
++'<span class="chev" aria-hidden="true">⌃</span>'
++'<span class="tt-main"><strong>已挑選 '+sel.length+' 筆素材<span class="tt-detail">（影片 '+nv+'・文章 '+(sel.length-nv)+'）</span></strong>'
++'<small>'+(state.trayOpen?"點一下收合清單":"點一下查看已選清單")+'</small></span></button>'
++(sel.length?'<button class="cta" onclick="goPage(3)">生成學習單 →</button>':'<span class="tray-need">先加入至少 1 筆素材</span><button class="cta" disabled aria-disabled="true" title="先加入至少 1 筆素材才能生成學習單">生成學習單 →</button>')
++'</div>';
+}
+/* ---------- 素材類型判讀：讓題幹對齊素材實際內容 ----------
+   故事案例才問主角；求助步驟指南問步驟；法規／專線問規定與程序；
+   安全示範問示範步驟；觀念文章問重點與證據。避免素材沒有主角卻問主角。 */
+function materialType(r){
+var t=r.title;
+if(/手冊|法規|辦法|通報說明|專線介紹|教案|公報|課程計畫|處理與通報|工作原則/.test(t))return {key:"law",label:"制度與求助指南"};
+if(/偶動畫|卡通|劇場|阿貴|妖果|嫉妒|濾鏡|舞力挺|同理心|爭執|只是好玩|勇敢站出來|不孤單|樂舞劇|鬥陣|法律王/.test(t))return {key:"story",label:"故事案例"};
+if(r.kind==="article"&&/彙整|宣導重點|守則|整理|入口|宣導頁|公告/.test(t))return {key:"guide",label:"求助／行動步驟指南"};
+if(/怎麼辦|五不四要|危機|SOP|守則|不拍、不傳/.test(t))return {key:"guide",label:"求助／行動步驟指南"};
+if(/地震|防震|防颱|防火|居家安全|路口|行人|轉角|演練|安全騎乘|過馬路|交通安全|自行車|機車篇|保護好自己/.test(t))return {key:"safety",label:"安全示範"};
+if(r.kind==="article")return {key:"knowledge",label:"觀念文章"};
+return {key:"explainer",label:"衛教宣導短片"};
+}
+function watchVariants(r){
+var s=curSub(),type=materialType(r).key,title="《"+r.title+"》";
+if(type==="story")return [
+title+"裡，主角遇到了什麼困難或選擇？哪一種言行讓他不舒服、害怕或陷入危險？他（或旁邊的人）用了什麼方法求助或改變局面？",
+title+"中，哪一個畫面或哪一句話是事情的轉捩點？在那之前和之後，主角的心情有什麼不同？如果你在旁邊，你會怎麼做？",
+"把"+title+"的故事和「"+s.name+"」連起來：故事裡的做法，哪些值得我們學？如果結局由你來寫，你會讓主角怎麼做？為什麼？"];
+if(type==="guide")return [
+title+"提供了哪些具體步驟或求助管道？請依序寫出你記得的 2–3 步，並標出最先要做的一步，說明為什麼要先做它。",
+"讀完"+title+"後，假設同學正遇到「"+s.name+"」相關的困難，你會用這份指南的哪三個步驟陪他處理？每一步要找誰、做什麼？",
+title+"裡有哪些「不要做」的事？請寫出兩件，並說明如果做了，會讓事情變得更糟的原因。"];
+if(type==="law")return [
+title+"說明了哪些規定、責任或求助程序？哪一條和「"+s.name+"」最有關？如果同學遇到這種情況，應該依什麼程序、找誰處理？",
+"讀完"+title+"，請寫下一個你以前不知道的規定或專線，並說明它是在保護誰、為什麼需要這樣的規定。",
+title+"中提到的通報或處理流程，順序是什麼？為什麼不能等事情「確定了」才處理？請用你自己的話說明。"];
+if(type==="safety")return [
+title+"示範了哪些安全步驟？請依順序寫下來，並指出在學校或放學路上，哪個地點最需要用到其中一步。",
+title+"裡，哪一個動作或位置最容易被忽略、卻最能保護自己？請寫下它的做法，並說明忽略它會有什麼危險。",
+"看完"+title+"後，檢查你自己的習慣：你平常做到了哪幾步、漏了哪幾步？寫下你這週要改進的一步和做法。"];
+if(type==="knowledge")return [
+title+"最重要的觀念是什麼？請用一句話寫下來，再舉文章中的一個例子、說法或數字來支持它。你同意作者的看法嗎？為什麼？",
+"讀完"+title+"，哪一段最讓你印象深刻？它和「"+s.name+"」有什麼關係？它改變或加深了你原本的想法嗎？",
+title+"希望讀者做什麼改變？請寫下作者的建議，並評估：這個建議在我們班做得到嗎？需要什麼幫助？"];
+return [
+title+"想提醒我們什麼風險或觀念？它提出了哪些具體做法？請寫出一種你能立刻做到的做法，並說明它如何保護自己或別人。",
+title+"中，哪一句話或哪個畫面最值得記住？請把它寫下來，並說明它和「"+s.name+"」的關係。",
+"看完"+title+"後，如果要把重點講給一位沒看過的同學聽，你會說哪三件事？為什麼選這三件？"];
+}
+function calmText(){
+var map={
+gender:"這份學習單不是處罰，而是陪你一起看懂界線、學會保護自己與尊重別人，請放心寫下你的想法。",
+bullying:"這份學習單不是處罰，而是陪你一起看懂發生了什麼事、練習同理與求助，請放心寫下你的想法。",
+law:"這份學習單不是處罰，而是陪你一起想清楚行為的後果、學會負責與修復，請放心寫下你的想法。",
+disaster:"這份學習單不是考試，而是陪你一起練習保護自己與家人，請放心寫下你的想法，記不起來可以回頭看素材。",
+traffic:"這份學習單不是考試，而是陪你一起練習安全上路、保護自己也照顧別人，請放心寫下你的想法。"};
+return map[state.theme]||map.bullying;
+}
+/* ---------- 素材彈窗預覽 Modal（不跳轉外部頁，設定不遺失） ---------- */
+function openPreview(id){
+state.previewId=id;
+var r=RESOURCES[id],lv=levelOf(r),type=materialType(r);
+var html='<div class="modal-head"><h3 id="previewTitle">'+escapeHtml(r.title)+'</h3>'
++'<button class="modal-close" onclick="closePreview()" aria-label="關閉預覽">✕</button></div>'
++'<div class="src">來源：'+escapeHtml(r.source)+'・'+escapeHtml(r.meta)+'</div>'
++'<div class="rcard-top" style="margin-top:16px"><span class="tag kind-'+r.kind+'">'+(r.kind==="video"?"影片":"文章")+'</span>'
++'<span class="tag theme">'+THEME_ICONS[r.theme]+THEMES[r.theme].name+'</span>'
++'<span class="tag">難度：'+DIFFS[lv].lv+'</span></div>'
++'<p class="modal-meta">計入細項：'+subName(r.theme,r.primary)+(r.subs.length>1?'（相關：'+r.subs.filter(function(x){return x!==r.primary}).map(function(x){return subName(r.theme,x)}).join('、')+'，延伸共用不重複計數）':'')
++'・適合：'+r.grades.map(function(g){return BAND_SHORT[g]}).join("、")
++'・思考方向：'+thinkOf(r).join("、")+'・素材類型：'+type.label+'</p>';
+var yt=r.kind==="video"?youtubeId(r.url):null;
+if(yt){
+html+='<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+yt+'?rel=0" title="'+escapeHtml(r.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
++'<h4>觀看重點</h4><div class="keypoints">'+escapeHtml(r.desc)+'</div>';
+}else if(r.kind==="video"){
+html+='<h4>觀看重點</h4><div class="keypoints">'+escapeHtml(r.desc)+'<br><span style="color:#6F675C;font-size:14px">這筆素材是外部教學／課程頁面，無法直接嵌入播放；請用下方按鈕開啟原文觀看，本頁的設定與挑選不會遺失。</span></div>';
+}else{
+html+='<h4>文章重點</h4><div class="keypoints">'+escapeHtml(r.desc)
++'<br><span style="color:#6F675C;font-size:14px">適合：'+r.grades.map(function(g){return BAND_SHORT[g]}).join("、")+'・難度'+DIFFS[lv].lv+'・思考方向：'+thinkOf(r).join("、")+'。以上為重點整理，完整內容請用下方按鈕開啟原文閱讀。</span></div>';
+}
+html+='<h4>邊'+(r.kind==="video"?"看":"讀")+'邊想</h4><ol class="guide">'
++guideQuestions(r).map(function(q){return "<li>"+q+"</li>"}).join("")+"</ol>";
+var sel=selected.has(r._id);
+html+='<div class="modal-actions">'
++(state.page===3
+?'<button class="picked" onclick="closePreview()">✓ 已在學習單中</button>'
+:'<button id="previewPickBtn" class="'+(sel?"picked":"primary")+'" onclick="togglePick('+r._id+')">'+(sel?"✓ 已加入學習單（點此移除）":"＋ 加入學習單")+'</button>')
++'<a class="ghost" href="'+r.url+'" target="_blank" rel="noopener">開啟'+(r.kind==="video"?"影片":"文章")+'原文 ↗</a>'
++'<button class="ghost" onclick="closePreview()">關閉</button></div>';
+document.getElementById("previewContent").innerHTML=html;
+document.getElementById("previewModal").classList.remove("hidden");
+document.body.classList.add("modal-open");
+var closeBtn=document.querySelector("#previewContent .modal-close");
+if(closeBtn)closeBtn.focus();
+}
+function closePreview(){
+state.previewId=null;
+document.getElementById("previewModal").classList.add("hidden");
+document.getElementById("previewContent").innerHTML="";
+document.body.classList.remove("modal-open");
+}
+function updatePreviewPickBtn(){
+if(state.previewId===null)return;
+var btn=document.getElementById("previewPickBtn");
+if(!btn)return;
+var sel=selected.has(state.previewId);
+btn.className=sel?"picked":"primary";
+btn.textContent=sel?"✓ 已加入學習單（點此移除）":"＋ 加入學習單";
+}
+document.addEventListener("keydown",function(e){
+if(e.key!=="Escape")return;
+closeMore();
+if(state.previewId!==null)closePreview();
+else if(!document.getElementById("printModal").classList.contains("hidden"))closePrintPreview();
+});
+/* ---------- 題目狀態：單題獨立重抽 ----------
+   CQ 保存目前每一題的題幹；重抽只換該題，其他題目與已寫答案保留。 */
+var CQ=null,CQ_SIG="";
+function isSafetyTheme(){return state.theme==="disaster"||state.theme==="traffic";}
+function questionSignature(){
+return [state.theme,state.sub,state.band,state.diff,chosenTypes().join(","),selectedResources().map(function(r){return r._id}).join("-")].join("|");
+}
+function choicePool(){
+var s=curSub(),pool=s.quiz.map(function(q){return {q:q[0],opts:q[1].slice(),ans:q[2]};});
+if(isSafetyTheme()){
+pool.push({q:"遇到與「"+s.name+"」有關的危險情況時，最合適的做法是？",opts:["先到安全位置，聽從師長或救援人員的指示","先拍照錄影，再慢慢想辦法","跑回去拿東西，或搶快通過危險的地方"],ans:0});
+pool.push({q:"下列哪一個說法最符合「"+s.name+"」的安全重點？",opts:[s.concept[0],"只要沒被發現，違反安全規則也沒關係","別人怎麼做，我就跟著怎麼做"],ans:0});
+pool.push({q:"學習「"+s.name+"」時，下列哪一個是我們要練習的重點？",opts:[s.focus[0],"搶快、不看周遭就行動","只顧著拍照，不先避開危險"],ans:0});
+}else{
+pool.push({q:"遇到與「"+s.name+"」有關、讓你不舒服或覺得不安全的情況，最合適的第一步是？",opts:["先離開讓你不舒服的情境，告訴可信任的大人","忍耐不要說，等它自己過去","找同學一起起鬨或報復"],ans:0});
+pool.push({q:"下列哪一個說法最符合「"+s.name+"」的重點？",opts:[s.concept[0],"只要沒被發現，就完全沒關係","別人怎麼做，我就跟著怎麼做"],ans:0});
+pool.push({q:"學習「"+s.name+"」時，下列哪一個是我們要練習的重點？",opts:[s.focus[0],"嘲笑或排擠別人","把事情隱瞞起來，不告訴大人"],ans:0});
+}
+return pool;
+}
+function pickChoice(pool,poolIdx,slot){
+var base=pool[poolIdx],n=base.opts.length,rot=((poolIdx+slot)%n+n)%n;
+var opts=base.opts.slice(rot).concat(base.opts.slice(0,rot));
+return {poolIdx:poolIdx,q:base.q,opts:opts,ans:((base.ans-rot)%n+n)%n};
+}
+function tfPool(){
+var s=curSub(),pool=s.tf.map(function(t){return {q:t[0],ans:t[1]};});
+if(isSafetyTheme()){
+pool.push({q:"遇到危險時先保護自己、聽從師長指示，比搶快或回去拿東西更重要。",ans:true});
+pool.push({q:"防災與交通演練隨便做就好，真的發生時再想辦法。",ans:false});
+}else{
+pool.push({q:"遇到讓你不舒服或不安全的情況，告訴可信任的大人是勇敢求助，不是打小報告。",ans:true});
+pool.push({q:"只要大家都這樣做，就算讓別人不舒服也沒關係。",ans:false});
+}
+return pool;
+}
+function scenarioPool(){
+var s=curSub();
+if(isSafetyTheme())return [s.scenario,
+"放學路上／在學校遇到與「"+s.name+"」有關的危險情況，同學很緊張。你會先到哪裡、做什麼、找誰幫忙？請寫下你的步驟。",
+"朋友說：「這沒什麼啦，搶快過去就好。」但你覺得情況和「"+s.name+"」有關、可能有危險。你會怎麼回應他？你的理由是什麼？"];
+return [s.scenario,
+"下課時，你看到同學因為與「"+s.name+"」有關的事情感到不舒服或害怕，旁邊還有人在笑。你會先做什麼、說什麼？請寫下你的三個行動。",
+"朋友跟你說：「這沒什麼啦，不要告訴老師。」但你覺得事情和「"+s.name+"」有關、可能會傷害別人。你會怎麼回應他？你的理由是什麼？"];
+}
+function essayPool(slot){
+var s=curSub(),base=essayPrompts()[slot];
+var alts;
+if(slot===0){
+if(state.diff==="basic")alts=[
+"學完「"+s.name+"」後，請寫下你最記得的一個觀念、你的感受，以及你以後會做的一件小事。",
+"如果要把「"+s.name+"」的重點講給一位低年級同學聽，你會怎麼說？你會提醒他遇到困難時找誰幫忙？"];
+else if(state.diff==="advanced")alts=[
+"有人認為「"+s.name+"」只是小事、不用這麼認真。你同意嗎？請舉例分析它對自己和別人的影響，並寫出你會怎麼做。",
+"請從「當事人、旁觀者、大人」三個角度，分析「"+s.name+"」這類事情：每個人心裡可能在想什麼？誰最需要被幫助？"];
+else alts=[
+"回想你自己和「"+s.name+"」有關的經驗或習慣（不用寫出人名）：你曾經做得好或需要改進的地方是什麼？請分析原因，提出修復或改變的具體計畫，並寫下你願意先做的第一步。",
+"「"+s.name+"」這類事情為什麼會一再發生？請分析個人、同儕與環境三個層面的原因，並提出你認為最能打破循環的方法。"];
+}else{
+if(state.diff==="challenge")alts=[
+"如果班上要訂一個預防「"+s.name+"」的約定，你會提出哪三條？每條為什麼重要？如果有人違反，應該用修復而不是羞辱的方式怎麼處理？",
+"對照你看的素材與真實生活：素材提出的做法，哪些在我們班做得到、哪些很困難？困難的原因是什麼？你會如何調整成可行的方案？"];
+else alts=[
+"對照素材與你的生活：素材中的做法，哪些你做得到、哪些很困難？困難的原因是什麼？你需要大人或同學什麼幫助？",
+"讀完／看完素材後，你對「"+s.name+"」的想法有沒有改變？請引用素材中的一個內容，說明它如何影響你的判斷。"];
+}
+return [{tag:base.tag,prompt:base.prompt}].concat(alts.map(function(p){return {tag:base.tag,prompt:p};}));
+}
+function drawPool(){
+var s=curSub();
+return [s.draw,
+"畫出你學完「"+s.name+"」後最想記住的一個畫面，並在旁邊寫一句提醒自己的話。",
+isSafetyTheme()?"畫出你遇到「"+s.name+"」危險時的安全路線或正確動作，標出集合點或求助對象。":"畫出「勇敢的旁觀者」幫助同學的畫面，並寫下他說的一句話。"];
+}
+function buildQuestions(offset){
+var sel=selectedResources(),cp=choicePool(),tp=tfPool(),sp=scenarioPool(),dp=drawPool();
+CQ={
+watch:sel.map(function(r){var pool=watchVariants(r),idx=((offset%pool.length)+pool.length)%pool.length;return {resId:r._id,poolIdx:idx,prompt:pool[idx]};}),
+choice:[0,1,2].map(function(slot){return pickChoice(cp,(((slot+offset)%cp.length)+cp.length)%cp.length,slot);}),
+tf:[0,1].map(function(slot){var idx=(((slot+offset)%tp.length)+tp.length)%tp.length;return {poolIdx:idx,q:tp[idx].q,ans:tp[idx].ans};}),
+scenario:(function(){var idx=((offset%sp.length)+sp.length)%sp.length;return {poolIdx:idx,prompt:sp[idx]};})(),
+essay:essayPrompts().map(function(e,slot){var pool=essayPool(slot),idx=((offset%pool.length)+pool.length)%pool.length;return {tag:pool[idx].tag,prompt:pool[idx].prompt,poolIdx:idx};}),
+draw:(function(){var idx=((offset%dp.length)+dp.length)%dp.length;return {poolIdx:idx,prompt:dp[idx]};})()
+};
+CQ_SIG=questionSignature();
+}
+function ensureQuestions(){
+if(!CQ||CQ_SIG!==questionSignature()){buildQuestions(state.seed);return true;}
+return false;
+}
+function nextPoolIdx(poolLen,current,used){
+for(var step=1;step<=poolLen;step++){
+var idx=(current+step)%poolLen;
+if(used.indexOf(idx)<0)return idx;
+}
+return current;
+}
+function redrawQuestion(kind,slot){
+ensureQuestions();
+var clearAid=kind+(slot===undefined||slot===null?"":"-"+slot);
+if(kind==="watch"){
+var r=selectedResources()[slot],pool=watchVariants(r);
+var idx=(CQ.watch[slot].poolIdx+1)%pool.length;
+CQ.watch[slot]={resId:r._id,poolIdx:idx,prompt:pool[idx]};
+}else if(kind==="choice"){
+var cp=choicePool(),used=CQ.choice.filter(function(c,i){return i!==slot}).map(function(c){return c.poolIdx});
+CQ.choice[slot]=pickChoice(cp,nextPoolIdx(cp.length,CQ.choice[slot].poolIdx,used),slot);
+clearAid="radio:q"+slot;
+}else if(kind==="tf"){
+var tp=tfPool(),used2=CQ.tf.filter(function(c,i){return i!==slot}).map(function(c){return c.poolIdx});
+var idx2=nextPoolIdx(tp.length,CQ.tf[slot].poolIdx,used2);
+CQ.tf[slot]={poolIdx:idx2,q:tp[idx2].q,ans:tp[idx2].ans};
+clearAid="radio:tf"+slot;
+}else if(kind==="scenario"){
+var sp=scenarioPool(),idx3=(CQ.scenario.poolIdx+1)%sp.length;
+CQ.scenario={poolIdx:idx3,prompt:sp[idx3]};
+}else if(kind==="essay"){
+var pool2=essayPool(slot),idx4=(CQ.essay[slot].poolIdx+1)%pool2.length;
+CQ.essay[slot]={tag:pool2[idx4].tag,prompt:pool2[idx4].prompt,poolIdx:idx4};
+}else if(kind==="draw"){
+var dp=drawPool(),idx5=(CQ.draw.poolIdx+1)%dp.length;
+CQ.draw={poolIdx:idx5,prompt:dp[idx5]};
+}
+renderSheet({clear:[clearAid]});
+}
+function redrawBtn(kind,slot,label){
+var arg=slot===undefined||slot===null?"'"+kind+"'":"'"+kind+"',"+slot;
+return '<button class="redraw no-print" onclick="redrawQuestion('+arg+')" aria-label="重新出這題：'+label+'" title="只換這一題，其他題目與已寫答案保留"><span class="ric" aria-hidden="true">↻</span>重新出這題</button>';
+}
+/* ---------- 第三頁 ---------- */
+function youtubeId(url){
+var m=url.match(/[?&]v=([\w-]{6,})/)||url.match(/youtu\.be\/([\w-]{6,})/)||url.match(/youtube\.com\/embed\/([\w-]{6,})/);
+return m?m[1]:null;
+}
+function guideQuestions(r){
+var s=curSub(),type=materialType(r).key;
+if(type==="story")return [
+"故事中發生了什麼事？主角遇到了什麼困難或選擇？",
+"哪一個畫面或哪一句話最讓你印象深刻？為什麼？",
+"如果你是主角或旁邊的人，你會怎麼做？和故事中的做法有什麼不同？"];
+if(type==="guide")return [
+"這份指南提供了哪些具體步驟或求助管道？先記住最先要做的一步。",
+"哪些事是「不要做」的？做了會讓事情變得怎樣？",
+"如果同學遇到「"+s.name+"」相關困難，你會用哪一步陪他？"];
+if(type==="law")return [
+"這份資料說明了哪些規定、責任或求助程序？",
+"哪一條規定和「"+s.name+"」最有關？它在保護誰？",
+"遇到這種情況，要依什麼程序、找誰處理？"];
+if(type==="safety")return [
+"示範了哪些安全步驟？依順序在心裡複述一次。",
+"哪個動作或位置最容易被忽略、卻最能保護自己？",
+"你自己的習慣做到了哪幾步、漏了哪幾步？"];
+if(type==="knowledge")return [
+"這篇文章最重要的觀念是什麼？用一句話寫下來。",
+"文章中哪個例子或說法最重要？它支持了什麼想法？",
+"讀完後，你同意作者的看法嗎？和「"+s.name+"」有什麼關係？"];
+return [
+"這支短片想提醒我們什麼風險或觀念？",
+"它提出了哪些具體做法？哪一種你能立刻做到？",
+"哪一句話最值得記住？它和「"+s.name+"」有什麼關係？"];
+}
+function materialCard(r,idx){
+var lv=levelOf(r);
+var html='<article class="mat-card"><span class="mat-no">素材 '+(idx+1)+'・'+(r.kind==="video"?"影片":"文章")+'</span>'
++'<h3>'+escapeHtml(r.title)+'</h3><div class="src">來源：'+escapeHtml(r.source)+'・'+escapeHtml(r.meta)+'</div>'
++'<div class="rcard-top" style="margin-top:8px"><span class="tag theme">'+THEME_ICONS[r.theme]+THEMES[r.theme].name+'</span>'
++'<span class="tag">難度：'+DIFFS[lv].lv+'</span>'
++'<span class="tag">'+materialType(r).label+'</span></div>'
++'<p class="rcard-meta">細項：'+r.subs.map(function(id){return subName(r.theme,id)}).join("、")
++'・思考方向：'+thinkOf(r).join("、")+'</p>';
+var yt=r.kind==="video"?youtubeId(r.url):null;
+if(yt){
+html+='<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+yt+'" title="'+escapeHtml(r.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>'
++'<p style="font-size:12px;color:#6F675C;margin:6px 0 0">可以直接在這裡播放，寫學習單時隨時暫停、回放對照。</p>';
+}else if(r.kind==="video"){
+html+='<div class="reading-box"><strong>觀看重點：</strong>'+escapeHtml(r.desc)+'</div>';
+}else{
+html+='<div class="reading-box"><strong>閱讀重點：</strong>'+escapeHtml(r.desc)+'</div>';
+}
+html+='<strong style="font-size:14px">邊看邊想（寫題目前先想一想）</strong><ol class="guide">'
++guideQuestions(r).map(function(q){return "<li>"+q+"</li>"}).join("")+"</ol>";
+html+='<div class="mat-actions"><button onclick="openPreview('+r._id+')">'+(r.kind==="video"?"彈窗預覽影片":"彈窗讀文章重點")+'</button>'
++'<a class="secondary" href="'+r.url+'" target="_blank" rel="noopener">開啟原文 ↗</a>'
++'</div></article>';
+return html;
+}
+function rotate(arr,seed){if(!arr.length)return arr;var r=((seed%arr.length)+arr.length)%arr.length;return arr.slice(r).concat(arr.slice(0,r));}
+function essayPrompts(){
+var s=curSub(),list=[{tag:"申論一・"+DIFFS[state.diff].name,prompt:ESSAYS[state.sub][state.diff]}];
+if(state.diff==="advanced"){
+list.push({tag:"申論二・對照素材",prompt:"對照你剛才看的影片／讀的文章：哪一個畫面、例子或一句話最觸動你？它和你的生活有什麼關係？請引用素材中的內容，說明它如何改變或加深了你對「"+s.name+"」的想法。"});
+}
+if(state.diff==="challenge"){
+list.push({tag:"申論二・行動方案",prompt:"如果要讓班上或學校少發生「"+s.name+"」這類事情，請提出一個具體可行的行動方案：要做什麼、由誰來做、怎麼做、遇到阻力（例如同學不配合）時怎麼辦？最後寫下你自己願意先做的第一步。"});
+}
+return list.slice(0,DIFFS[state.diff].essayCount);
+}
+function scaffoldText(){
+if(state.diff==="basic")return "句型鷹架：我覺得……，因為……。我會先……，再告訴……。我希望別人……。";
+if(state.diff==="advanced")return "寫作鷹架：先寫你的看法 → 舉一個例子或引用素材 → 說明理由 → 寫出你會怎麼做。";
+return "寫作鷹架：誠實回想自己的經驗 → 分析原因與影響 → 回應不同的看法 → 提出修復或行動方案。";
+}
+function wordHint(){
+if(state.band==="low")return "寫 2–3 句就可以，也可以畫圖輔助";
+if(state.diff==="basic")return "建議寫 60–100 字";
+if(state.diff==="advanced")return "建議寫 120–200 字，要有例子和理由";
+return "建議寫 200–300 字，要有反思與具體行動";
+}
+function renderStudent(){
+document.getElementById("studentSummary").innerHTML=settingsChips()
++'<span class="chip">素材 '+selected.size+' 筆</span><button onclick="goPage(2)">更換素材</button>';
+var sel=selectedResources();
+document.getElementById("materialCol").innerHTML=sel.length
+?sel.map(materialCard).join("")
+:'<div class="empty">尚未挑選素材。<br><button class="cta-ghost" style="margin-top:16px" onclick="goPage(2)">回去挑素材</button></div>';
+renderSheet();
+applyMobilePane();
+}
+function collectAnswers(){
+var saved={text:{},name:{},radio:{}};
+document.querySelectorAll("#sheet textarea[data-aid]").forEach(function(el){saved.text[el.dataset.aid]=el.value;});
+document.querySelectorAll("#sheet .name-row input").forEach(function(el){saved.name[el.getAttribute("aria-label")]=el.value;});
+document.querySelectorAll('#sheet input[type="radio"]:checked').forEach(function(el){saved.radio[el.name]=el.value;});
+return saved;
+}
+function renderSheet(opts){
+opts=opts||{};
+var rebuilt=ensureQuestions();
+var saved=collectAnswers();
+var preserve=!rebuilt&&!opts.fresh;
+var clear=opts.clear||[];
+var meta=THEMES[state.theme],s=curSub(),sel=selectedResources();
+var titleInput=document.getElementById("customTitle").value.trim();
+var title=titleInput||(meta.name+"學習單 — "+s.name);
+var html='<div class="sheet-head"><span class="badge" style="background:'+meta.color+'">'+meta.name+"・"+s.name+"・"+BAND_NAME[state.band]+"・"+DIFFS[state.diff].name+'</span>'
++'<h2 class="title">'+escapeHtml(title)+'</h2>'
++'<div class="meta">'+s.desc+"｜重點："+s.focus.join("、")+"</div>"
++(sel.length?'<div class="meta" style="margin-top:6px">對照素材：'+sel.map(function(r,i){return "素材"+(i+1)+"《"+escapeHtml(r.title)+"》"}).join("；")+"</div>":"")
++"</div>";
+html+='<div class="name-row"><label>'+state.grade+' 年 <input aria-label="班級" placeholder=""> 班</label><label>座號 <input aria-label="座號"></label><label>姓名 <input aria-label="姓名" style="width:130px"></label><label>日期 <input aria-label="日期" style="width:110px"></label></div>';
+/* 安心小語：基本資料下方、觀念小教室上方 */
+html+='<div class="calm"><strong>安心小語｜</strong>'+calmText()+'</div>';
+var secNo=1;
+if(state.types.concept){
+html+='<div class="sec"><h3><i>'+(secNo++)+'</i>觀念小教室 <small>先記住這幾件事</small></h3><div class="concept"><strong style="color:'+meta.color+'">'+s.name+'重點：</strong><ul>'
++s.concept.map(function(c){return "<li>"+c+"</li>"}).join("")+"</ul></div>"
++'<div class="help-box"><strong>求助／提醒：</strong>'+s.help+"</div></div>";
+}
+if(state.types.watch){
+html+='<div class="sec"><h3><i>'+(secNo++)+'</i>素材觀後／閱讀題 <small>題目依每筆素材的類型出題：故事問主角、指南問步驟、法規問程序</small></h3>';
+if(sel.length){
+sel.forEach(function(r,i){
+html+='<div class="q"><div class="q-head"><b class="q-text">'+(i+1)+'. 素材'+(i+1)+'（'+materialType(r).label+'）</b>'+redrawBtn("watch",i,"素材"+(i+1)+"觀後題")+'</div>'
++'<p style="margin:6px 0 0;line-height:1.65">'+CQ.watch[i].prompt+'</p></div>'
++'<textarea class="answer" data-aid="watch-'+i+'" rows="3" aria-label="素材'+(i+1)+'觀後題作答" placeholder="寫下你在素材中看到／讀到的重點……"></textarea>';
+});
+}else{
+html+='<p class="q">先到第二頁挑選影片或文章，這裡會依素材內容出題。</p>';
+}
+html+='</div>';
+}
+if(state.types.choice){
+html+='<div class="sec"><h3><i>'+(secNo++)+'</i>選擇題 <small>選出最正確的答案</small></h3>';
+CQ.choice.forEach(function(q,qi){
+html+='<div class="q"><div class="q-head"><b class="q-text">'+(qi+1)+". "+q.q+'</b>'+redrawBtn("choice",qi,"選擇題第"+(qi+1)+"題")+'</div><div class="opts">';
+q.opts.forEach(function(o,oi){
+html+='<label class="opt" data-q="'+qi+'" data-oi="'+oi+'"><input type="radio" name="q'+qi+'" value="'+oi+'"><span>'+String.fromCharCode(65+oi)+". "+o+"</span></label>";
+});
+html+="</div></div>";
+});
+if(state.diff!=="basic"){
+html+='<p class="q"><b>寫出你判斷的理由</b>（選一題，說明為什麼這個答案最正確、其他選項錯在哪裡）</p>'
++'<textarea class="answer" data-aid="choice-reason" rows="2" aria-label="選擇題理由" placeholder="我選第＿＿題的＿＿，因為……；其他選項不對，因為……"></textarea>';
+}
+html+="</div>";
+}
+if(state.types.tf){
+html+='<div class="sec"><h3><i>'+(secNo++)+'</i>是非題 <small>對的選 ○，錯的選 ×</small></h3>';
+CQ.tf.forEach(function(t,ti){
+html+='<div class="q"><div class="q-head"><b class="q-text">'+(ti+1)+". "+t.q+'</b>'+redrawBtn("tf",ti,"是非題第"+(ti+1)+"題")+'</div><div class="tf-row">'
++'<label class="opt" data-tf="'+ti+'" data-val="1"><input type="radio" name="tf'+ti+'" value="1"><span>○ 對</span></label>'
++'<label class="opt" data-tf="'+ti+'" data-val="0"><input type="radio" name="tf'+ti+'" value="0"><span>× 錯</span></label>'
++"</div></div>";
+});
+html+="</div>";
+}
+if(state.types.choice||state.types.tf){
+html+='<div class="no-print" style="margin-top:16px"><button class="cta-ghost" onclick="checkAnswers()">檢查選擇題與是非題</button>'
++'<div class="check-result" id="checkResult" role="status"></div></div>';
+}
+if(state.types.scenario){
+html+='<div class="sec"><h3><i>'+(secNo++)+'</i>情境想一想</h3>'
++'<div class="q"><div class="q-head"><span class="q-text" style="line-height:1.65">'+CQ.scenario.prompt+'</span>'+redrawBtn("scenario",null,"情境題")+'</div></div>'
++'<p style="font-size:14px;color:#6F675C;margin:8px 0">'+BAND_TASK[state.band]+'</p>'
++'<textarea class="answer" data-aid="scenario" rows="4" aria-label="情境題作答" placeholder="我會……，因為……"></textarea></div>';
+}
+if(state.types.essay){
+html+='<div class="sec"><h3><i>'+(secNo++)+'</i>申論題・反思寫作 <small>'+DIFFS[state.diff].name+'・沒有標準答案，寫出你的真實想法</small></h3>';
+CQ.essay.forEach(function(e,ei){
+html+='<div class="essay-prompt"><div class="essay-head"><span class="ep-tag" style="flex:1">'+e.tag+'</span>'+redrawBtn("essay",ei,e.tag)+'</div><p>'+e.prompt+'</p>'
++'<div class="scaffold">'+scaffoldText()+'</div></div>'
++'<textarea class="answer" data-aid="essay-'+ei+'" rows="'+(state.diff==="basic"?4:6)+'" aria-label="'+e.tag+'作答" placeholder="在這裡寫下你的想法……"></textarea>'
++'<div class="word-hint">'+wordHint()+'</div>';
+});
+html+="</div>";
+}
+if(state.types.draw){
+html+='<div class="sec"><h3><i>'+(secNo++)+'</i>畫一畫／我的心得</h3>'
++'<div class="q"><div class="q-head"><span class="q-text" style="line-height:1.65">'+CQ.draw.prompt+'</span>'+redrawBtn("draw",null,"畫一畫題目")+'</div></div>'
++'<div class="draw">在這裡畫圖（紙本作答），或在下方寫下今天最有收穫的一句話</div>'
++'<textarea class="answer" data-aid="draw" rows="2" style="margin-top:8px" aria-label="心得" placeholder="今天我學到……"></textarea></div>';
+}
+html+='<div class="teacher-note">給老師：本學習單依「'+meta.name+"＞"+s.name+"」・"+BAND_NAME[state.band]+"・"+DIFFS[state.diff].name+"編寫，素材 "+sel.length+" 筆。建議流程：看／讀素材 → 觀念小教室 → 觀後題 → 選擇／是非 → 情境分享 → 申論反思（可安排小組先討論再書寫）。涉及實際事件時，請先依校內通報與輔導流程處理，不以學習單取代處理程序。</div>";
+if(state.showAnswers){
+html+='<div class="answer-box"><h4>教師版答案</h4>';
+if(state.types.choice)html+="選擇題："+CQ.choice.map(function(q,i){return (i+1)+". "+String.fromCharCode(65+q.ans)}).join("　")+"<br>";
+if(state.types.tf)html+="是非題："+CQ.tf.map(function(t,i){return (i+1)+". "+(t.ans?"○":"×")}).join("　")+"<br>";
+html+="<h4>申論題評量規準（"+DIFFS[state.diff].name+"）</h4>";
+if(state.diff==="basic")html+="能說出感受（1 分）、寫出正確做法（1 分）、寫出求助對象或步驟（1 分）。肯定學生寫出「說不要、離開、告訴大人／不涉險」的方向。";
+else if(state.diff==="advanced")html+="看法明確（1 分）、能舉例或引用素材（1 分）、能分析原因與後果或換位思考（1 分）、提出可行行動（1 分）。";
+else html+="能誠實反思自己的行為（1 分）、分析影響與責任（1 分）、回應不同看法（1 分）、提出具體修復／行動方案並寫出自己的第一步（1 分）。不以立場對錯評分，以思考深度與誠實度為準。";
+html+="<br><span style=\"color:#2E5748\">觀後題、情境題與繪畫題無標準答案，請肯定學生「求助大人、不旁觀、不傷害他人／不涉險」的方向。</span></div>";
+}
+document.getElementById("sheet").innerHTML=html;
+/* 還原已寫答案：單題重抽只清該題，其他題目與基本資料保留 */
+document.querySelectorAll("#sheet .name-row input").forEach(function(el){
+var v=saved.name[el.getAttribute("aria-label")];if(v)el.value=v;
+});
+if(preserve){
+document.querySelectorAll("#sheet textarea[data-aid]").forEach(function(el){
+if(clear.indexOf(el.dataset.aid)<0&&saved.text[el.dataset.aid])el.value=saved.text[el.dataset.aid];
+});
+document.querySelectorAll('#sheet input[type="radio"]').forEach(function(el){
+if(clear.indexOf("radio:"+el.name)<0&&saved.radio[el.name]===el.value)el.checked=true;
+});
+}
+document.getElementById("answerToggle").classList.toggle("on",state.showAnswers);
+}
+function checkAnswers(){
+ensureQuestions();
+var total=0,correct=0,unanswered=0;
+if(state.types.choice){
+CQ.choice.forEach(function(q,qi){
+total++;
+var picked=document.querySelector('input[name="q'+qi+'"]:checked');
+document.querySelectorAll('.opt[data-q="'+qi+'"]').forEach(function(el){
+el.classList.remove("correct","wrong");
+var oi=parseInt(el.dataset.oi,10);
+if(oi===q.ans)el.classList.add("correct");
+else if(picked&&parseInt(picked.value,10)===oi)el.classList.add("wrong");
+});
+if(!picked)unanswered++;else if(parseInt(picked.value,10)===q.ans)correct++;
+});
+}
+if(state.types.tf){
+CQ.tf.forEach(function(t,ti){
+total++;
+var picked=document.querySelector('input[name="tf'+ti+'"]:checked');
+document.querySelectorAll('.opt[data-tf="'+ti+'"]').forEach(function(el){
+el.classList.remove("correct","wrong");
+var v=parseInt(el.dataset.val,10)===1;
+if(v===t.ans)el.classList.add("correct");
+else if(picked&&(parseInt(picked.value,10)===1)===v)el.classList.add("wrong");
+});
+if(!picked)unanswered++;else if((parseInt(picked.value,10)===1)===t.ans)correct++;
+});
+}
+var box=document.getElementById("checkResult");
+box.className="check-result show "+(correct===total?"good":"try");
+box.innerHTML="<strong>答對 "+correct+" / "+total+" 題</strong>"
++(unanswered?"（還有 "+unanswered+" 題沒作答）":"")
++(correct===total?"，全部答對，很棒！接著挑戰申論題，寫出你的想法。":"。綠色是正確答案，回頭看素材和觀念小教室，想一想為什麼。");
+}
+function toggleAnswers(){state.showAnswers=!state.showAnswers;renderSheet();}
+function shuffleQuestions(){state.seed++;buildQuestions(state.seed);renderSheet({fresh:true});}
+function mobilePane(which){
+state.mobilePane=which;applyMobilePane();
+}
+function applyMobilePane(){
+var narrow=window.matchMedia("(max-width: 940px)").matches;
+var mat=document.getElementById("materialCol"),sheet=document.getElementById("sheet");
+document.getElementById("mswMat").classList.toggle("active",state.mobilePane==="mat");
+document.getElementById("mswSheet").classList.toggle("active",state.mobilePane==="sheet");
+if(!narrow){mat.classList.remove("hidden");sheet.classList.remove("hidden");return;}
+mat.classList.toggle("hidden",state.mobilePane!=="mat");
+sheet.classList.toggle("hidden",state.mobilePane!=="sheet");
+}
+window.addEventListener("resize",applyMobilePane);
+function sheetTitle(){
+var meta=THEMES[state.theme],s=curSub();
+return document.getElementById("customTitle").value.trim()||(meta.name+"學習單 — "+s.name);
+}
+function copySheet(){
+ensureQuestions();
+var meta=THEMES[state.theme],s=curSub(),sel=selectedResources();
+var lines=[sheetTitle(),"（"+meta.name+"・"+s.name+"・"+BAND_NAME[state.band]+"・"+DIFFS[state.diff].name+"）",
+state.grade+" 年＿＿班　座號＿＿　姓名＿＿＿＿　日期＿＿＿＿","",
+"安心小語："+calmText(),""];
+if(sel.length){lines.push("對照素材：");sel.forEach(function(r,i){lines.push("素材"+(i+1)+"（"+(r.kind==="video"?"影片":"文章")+"・"+materialType(r).label+"）"+r.title+"｜"+r.source);lines.push(r.url);});lines.push("");}
+var n=1;
+if(state.types.concept){lines.push((n++)+". 觀念小教室");s.concept.forEach(function(c){lines.push("・"+c)});lines.push("求助／提醒："+s.help);lines.push("");}
+if(state.types.watch){lines.push((n++)+". 素材觀後／閱讀題");sel.forEach(function(r,i){lines.push((i+1)+". "+CQ.watch[i].prompt);lines.push("");});}
+if(state.types.choice){lines.push((n++)+". 選擇題");CQ.choice.forEach(function(q,i){lines.push((i+1)+". "+q.q);q.opts.forEach(function(o,oi){lines.push(" □ "+String.fromCharCode(65+oi)+". "+o)});});lines.push("");}
+if(state.types.tf){lines.push((n++)+". 是非題（對的寫 ○，錯的寫 ×）");CQ.tf.forEach(function(t,i){lines.push("（　）"+(i+1)+". "+t.q)});lines.push("");}
+if(state.types.scenario){lines.push((n++)+". 情境想一想",CQ.scenario.prompt,"");}
+if(state.types.essay){lines.push((n++)+". 申論題・反思寫作");CQ.essay.forEach(function(e){lines.push(e.tag+"："+e.prompt);lines.push(scaffoldText());lines.push("");});}
+if(state.types.draw){lines.push((n++)+". 畫一畫／我的心得",CQ.draw.prompt);}
+var btn=document.getElementById("copyBtn");
+function done(){var t=btn.textContent;btn.textContent="已複製，可貼到 Word 再編輯";setTimeout(function(){btn.textContent=t},2200);}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lines.join("\n")).then(done).catch(done);}else{done();}
+}
+/* 下載 Word 檔（.doc）：學生版 A4，不含教師答案，可再微調字體、加校徽 */
+function downloadWord(){
+ensureQuestions();
+var meta=THEMES[state.theme],s=curSub(),sel=selectedResources(),title=sheetTitle();
+function linesHtml(count){
+var h="";for(var i=0;i<count;i++)h+='<p style="margin:0;line-height:28px;border-bottom:1px solid #C9CDD4;">&nbsp;</p>';return h;
+}
+var h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">'
++'<title>'+escapeHtml(title)+'</title>'
++'<style>@page{size:A4;margin:1.6cm 1.7cm}body{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1A2333;line-height:1.7;font-size:12pt}'
++'h1{font-size:20pt;margin:4px 0}h2{font-size:13.5pt;margin:20px 0 8px}.meta{color:#4B5563;font-size:10.5pt}'
++'.calm{background:#EFF6F1;border:1px solid #CFE3D6;padding:10px 14px;margin:14px 0}'
++'.concept{background:#FFFBEB;border:1px solid #FDE68A;padding:10px 14px}.help{background:#FEF2F2;border:1px solid #FECACA;padding:8px 14px;margin-top:8px}'
++'.essay{background:#F8F9FA;border:1px solid #D6DAE0;padding:10px 14px;margin:12px 0 6px}.scaffold{font-size:10.5pt;color:#3F4756}'
++'.drawbox{border:2px dashed #B9BEC7;height:150px;text-align:center;color:#9CA3AF;padding-top:60px}</style></head><body>'
++'<p class="meta">'+meta.name+'・'+s.name+'・'+BAND_NAME[state.band]+'・'+DIFFS[state.diff].name+'</p>'
++'<h1>'+escapeHtml(title)+'</h1>'
++'<p class="meta">'+escapeHtml(s.desc)+'｜重點：'+s.focus.join("、")+'</p>'
++'<p>'+state.grade+' 年＿＿班　座號＿＿　姓名＿＿＿＿＿＿　日期＿＿＿＿＿＿</p>'
++'<div class="calm"><b>安心小語｜</b>'+calmText()+'</div>';
+if(sel.length){
+h+='<p class="meta">對照素材：'+sel.map(function(r,i){return "素材"+(i+1)+"（"+(r.kind==="video"?"影片":"文章")+"・"+materialType(r).label+"）《"+escapeHtml(r.title)+"》"+escapeHtml(r.source)}).join("；")+'</p>';
+}
+var n=1;
+if(state.types.concept){
+h+='<h2>'+(n++)+'. 觀念小教室</h2><div class="concept"><b>'+s.name+'重點：</b><ul>'
++s.concept.map(function(c){return "<li>"+escapeHtml(c)+"</li>"}).join("")+'</ul></div>'
++'<div class="help"><b>求助／提醒：</b>'+escapeHtml(s.help)+'</div>';
+}
+if(state.types.watch){
+h+='<h2>'+(n++)+'. 素材觀後／閱讀題</h2>';
+sel.forEach(function(r,i){h+='<p><b>'+(i+1)+'.</b> '+escapeHtml(CQ.watch[i].prompt)+'</p>'+linesHtml(4);});
+}
+if(state.types.choice){
+h+='<h2>'+(n++)+'. 選擇題（選出最正確的答案）</h2>';
+CQ.choice.forEach(function(q,i){
+h+='<p><b>'+(i+1)+'. '+escapeHtml(q.q)+'</b></p>'
++q.opts.map(function(o,oi){return '<p style="margin:2px 0 2px 18px">□ '+String.fromCharCode(65+oi)+'. '+escapeHtml(o)+'</p>'}).join("");
+});
+if(state.diff!=="basic")h+='<p><b>寫出你判斷的理由</b>（選一題，說明為什麼這個答案最正確、其他選項錯在哪裡）</p>'+linesHtml(3);
+}
+if(state.types.tf){
+h+='<h2>'+(n++)+'. 是非題（對的寫 ○，錯的寫 ×）</h2>'
++CQ.tf.map(function(t,i){return '<p>（　）'+(i+1)+'. '+escapeHtml(t.q)+'</p>'}).join("");
+}
+if(state.types.scenario){
+h+='<h2>'+(n++)+'. 情境想一想</h2><p>'+escapeHtml(CQ.scenario.prompt)+'</p><p class="meta">'+BAND_TASK[state.band]+'</p>'+linesHtml(5);
+}
+if(state.types.essay){
+h+='<h2>'+(n++)+'. 申論題・反思寫作（沒有標準答案，寫出你的真實想法）</h2>';
+CQ.essay.forEach(function(e){
+h+='<div class="essay"><b>'+e.tag+'</b><p>'+escapeHtml(e.prompt)+'</p><p class="scaffold">'+scaffoldText()+'（'+wordHint()+'）</p></div>'+linesHtml(state.diff==="basic"?6:9);
+});
+}
+if(state.types.draw){
+h+='<h2>'+(n++)+'. 畫一畫／我的心得</h2><p>'+escapeHtml(CQ.draw.prompt)+'</p><div class="drawbox">在這裡畫圖</div>'+linesHtml(2);
+}
+h+='<p class="meta" style="margin-top:22px">素材來源：'+sel.map(function(r){return escapeHtml(r.title)+"（"+escapeHtml(r.source)+"）"+escapeHtml(r.url)}).join("；")+'</p>'
++'</body></html>';
+var blob=new Blob(["\ufeff"+h],{type:"application/msword;charset=utf-8"});
+var url=URL.createObjectURL(blob);
+var a=document.createElement("a");
+a.href=url;a.download=title.replace(/[\\/:*?"<>|]/g,"")+".doc";
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(url)},1500);
+}
+/* 純淨列印預覽：只留學生版 A4 內容，按鈕／教師答案／素材都不印 */
+function openPrintPreview(){
+ensureQuestions();
+var sheet=document.getElementById("sheet");
+var clone=sheet.cloneNode(true);
+clone.removeAttribute("id");
+clone.querySelectorAll(".no-print,.redraw,.teacher-note,.answer-box,.check-result").forEach(function(el){el.remove();});
+var origAreas=sheet.querySelectorAll("textarea[data-aid]");
+clone.querySelectorAll("textarea[data-aid]").forEach(function(el,i){
+var div=document.createElement("div");
+div.className="write-lines";
+div.textContent=(origAreas[i]&&origAreas[i].value)||"";
+div.style.minHeight=((parseInt(el.getAttribute("rows")||"3",10))*31)+"px";
+el.replaceWith(div);
+});
+var origInputs=sheet.querySelectorAll(".name-row input");
+clone.querySelectorAll(".name-row input").forEach(function(el,i){
+var span=document.createElement("span");
+var v=(origInputs[i]&&origInputs[i].value)||"";
+span.textContent=v||"＿＿＿＿";
+span.style.borderBottom="1.5px solid #6B7280";
+span.style.padding="0 10px";
+el.replaceWith(span);
+});
+clone.querySelectorAll('input[type="radio"]').forEach(function(el){
+var span=document.createElement("span");
+span.textContent=el.checked?"☑ ":"□ ";
+el.replaceWith(span);
+});
+var holder=document.getElementById("printSheet");
+holder.innerHTML="";holder.appendChild(clone);
+document.getElementById("printModal").classList.remove("hidden");
+document.body.classList.add("modal-open","print-preview-open");
+}
+function closePrintPreview(){
+document.getElementById("printModal").classList.add("hidden");
+document.getElementById("printSheet").innerHTML="";
+document.body.classList.remove("modal-open","print-preview-open");
+}
+/* ---------- 初始化 ---------- */
+buildThemeGrid();buildSubGrid();buildDiffGrid();buildTypeGrid();buildThinkPills();
+defaultSelect();renderSummary();
+</script>
+</body>
+</html>
